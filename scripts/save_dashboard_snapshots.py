@@ -160,12 +160,62 @@ def save_live_snapshots() -> None:
         conn.close()
 
 
+def save_dataset_profile() -> None:
+    csv_path = REPO_ROOT / "data" / "smart_poultry_iot_sensor_data.csv"
+    if not csv_path.exists():
+        print(f"Skipping dataset_profile.json ({csv_path} not found)")
+        return
+    df = pd.read_csv(csv_path)
+    df["Timestamp"] = pd.to_datetime(df["Timestamp"], errors="coerce")
+    df["is_dropout"] = (df["Temperature_C"] == 0.0) & (df["Humidity_Percent"] == 0.0)
+    df["hour"] = df["Timestamp"].dt.hour
+
+    valid = df[~df["is_dropout"]].copy()
+    hourly = (
+        valid.groupby("hour", as_index=False)[["Temperature_C", "Humidity_Percent", "MQ2_Gas_ppm"]]
+        .mean()
+        .round(2)
+        .sort_values("hour")
+    )
+
+    per_sensor = []
+    for sid, grp in df.groupby("Sensor_ID"):
+        drop_cnt = int(grp["is_dropout"].sum())
+        anom_cnt = int((grp["Anomaly_Flag"] == 1).sum())
+        vent_off = int((grp["Ventilation_Status"] == "OFF").sum())
+        total_cnt = int(len(grp))
+        per_sensor.append(
+            {
+                "sensor_id": str(sid),
+                "total_rows": total_cnt,
+                "normal_rows": max(0, total_cnt - anom_cnt),
+                "anomalies": anom_cnt,
+                "dropouts": drop_cnt,
+                "vent_off": vent_off,
+            }
+        )
+
+    profile = {
+        "total_rows": int(len(df)),
+        "sensors": sorted(df["Sensor_ID"].dropna().astype(str).unique().tolist()),
+        "start_time": str(df["Timestamp"].min()),
+        "end_time": str(df["Timestamp"].max()),
+        "dropouts": int(df["is_dropout"].sum()),
+        "anomalies": int((df["Anomaly_Flag"] == 1).sum()),
+        "vent_off_rows": int((df["Ventilation_Status"] == "OFF").sum()),
+        "per_sensor": per_sensor,
+        "hourly_cycle": hourly.to_dict(orient="records"),
+    }
+    _write_json("dataset_profile.json", profile)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Save dashboard snapshots from live Hadoop/HBase services.")
     parser.add_argument("--benchmarks-only", action="store_true", help="Only save benchmarks.json from CSV.")
     args = parser.parse_args()
 
     save_benchmarks_snapshot()
+    save_dataset_profile()
     if not args.benchmarks_only:
         save_live_snapshots()
 

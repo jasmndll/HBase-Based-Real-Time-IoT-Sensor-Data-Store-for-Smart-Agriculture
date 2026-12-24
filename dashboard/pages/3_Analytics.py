@@ -185,6 +185,28 @@ with col_b:
     if f_vent.empty and f_gas.empty:
         st.info("No ventilation or gas event rows found in `/iot/analytics`.")
     else:
+        if not f_vent.empty and not f_gas.empty:
+            v_plot = f_vent.copy()
+            g_plot = f_gas.copy()
+            v_plot["vent_off_hours"] = pd.to_numeric(v_plot["vent_off_hours"], errors="coerce")
+            g_plot["gas_above_250_count"] = pd.to_numeric(g_plot["gas_above_250_count"], errors="coerce")
+            merged_vg = pd.merge(
+                v_plot[["sensor_id", "vent_off_hours"]],
+                g_plot[["sensor_id", "gas_above_250_count"]],
+                on="sensor_id",
+                how="outer",
+            ).melt(id_vars=["sensor_id"], var_name="Metric", value_name="Value")
+            fig_vg = px.bar(
+                merged_vg,
+                x="sensor_id",
+                y="Value",
+                color="Metric",
+                barmode="group",
+                color_discrete_sequence=["#A78BFA", "#34D399"],
+                title="Ventilation-OFF Hours & Gas > 250 ppm Events",
+            )
+            style_plotly(fig_vg, height=360)
+            st.plotly_chart(fig_vg, use_container_width=True)
         if not f_vent.empty:
             st.markdown("**Ventilation-OFF Duration (`/iot/analytics/hive_vent_off_50k`)**")
             st.dataframe(f_vent, use_container_width=True, hide_index=True)

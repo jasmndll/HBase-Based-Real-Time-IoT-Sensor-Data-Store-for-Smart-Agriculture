@@ -1,0 +1,185 @@
+{
+  "total_rows": 50000,
+  "sensors": [
+    "ESP32-S3-ZoneA",
+    "ESP32-S3-ZoneB",
+    "ESP32-S3-ZoneC"
+  ],
+  "start_time": "2026-01-01 00:00:00",
+  "end_time": "2026-06-23 14:35:00",
+  "dropouts": 822,
+  "anomalies": 2500,
+  "vent_off_rows": 10611,
+  "per_sensor": [
+    {
+      "sensor_id": "ESP32-S3-ZoneA",
+      "total_rows": 16753,
+      "normal_rows": 15920,
+      "anomalies": 833,
+      "dropouts": 284,
+      "vent_off": 3530
+    },
+    {
+      "sensor_id": "ESP32-S3-ZoneB",
+      "total_rows": 16636,
+      "normal_rows": 15767,
+      "anomalies": 869,
+      "dropouts": 286,
+      "vent_off": 3554
+    },
+    {
+      "sensor_id": "ESP32-S3-ZoneC",
+      "total_rows": 16611,
+      "normal_rows": 15813,
+      "anomalies": 798,
+      "dropouts": 252,
+      "vent_off": 3527
+    }
+  ],
+  "hourly_cycle": [
+    {
+      "hour": 0,
+      "Temperature_C": 24.09,
+      "Humidity_Percent": 59.57,
+      "MQ2_Gas_ppm": 159.42
+    },
+    {
+      "hour": 1,
+      "Temperature_C": 24.21,
+      "Humidity_Percent": 59.53,
+      "MQ2_Gas_ppm": 158.58
+    },
+    {
+      "hour": 2,
+      "Temperature_C": 24.19,
+      "Humidity_Percent": 59.79,
+      "MQ2_Gas_ppm": 158.69
+    },
+    {
+      "hour": 3,
+      "Temperature_C": 24.21,
+      "Humidity_Percent": 59.5,
+      "MQ2_Gas_ppm": 157.89
+    },
+    {
+      "hour": 4,
+      "Temperature_C": 24.12,
+      "Humidity_Percent": 59.63,
+      "MQ2_Gas_ppm": 158.19
+    },
+    {
+      "hour": 5,
+      "Temperature_C": 24.14,
+      "Humidity_Percent": 59.84,
+      "MQ2_Gas_ppm": 160.97
+    },
+    {
+      "hour": 6,
+      "Temperature_C": 24.18,
+      "Humidity_Percent": 59.57,
+      "MQ2_Gas_ppm": 156.19
+    },
+    {
+      "hour": 7,
+      "Temperature_C": 24.17,
+      "Humidity_Percent": 59.73,
+      "MQ2_Gas_ppm": 156.88
+    },
+    {
+      "hour": 8,
+      "Temperature_C": 24.12,
+      "Humidity_Percent": 59.78,
+      "MQ2_Gas_ppm": 157.05
+    },
+    {
+      "hour": 9,
+      "Temperature_C": 24.18,
+      "Humidity_Percent": 59.63,
+      "MQ2_Gas_ppm": 160.42
+    },
+    {
+      "hour": 10,
+      "Temperature_C": 24.13,
+      "Humidity_Percent": 59.8,
+      "MQ2_Gas_ppm": 158.61
+    },
+    {
+      "hour": 11,
+      "Temperature_C": 24.16,
+      "Humidity_Percent": 59.81,
+      "MQ2_Gas_ppm": 156.28
+    },
+    {
+      "hour": 12,
+      "Temperature_C": 24.21,
+      "Humidity_Percent": 59.86,
+      "MQ2_Gas_ppm": 156.66
+    },
+    {
+      "hour": 13,
+      "Temperature_C": 24.23,
+      "Humidity_Percent": 59.76,
+      "MQ2_Gas_ppm": 157.69
+    },
+    {
+      "hour": 14,
+      "Temperature_C": 24.25,
+      "Humidity_Percent": 59.74,
+      "MQ2_Gas_ppm": 156.55
+    },
+    {
+      "hour": 15,
+      "Temperature_C": 24.16,
+      "Humidity_Percent": 59.61,
+      "MQ2_Gas_ppm": 156.2
+    },
+    {
+      "hour": 16,
+      "Temperature_C": 24.28,
+      "Humidity_Percent": 59.63,
+      "MQ2_Gas_ppm": 157.47
+    },
+    {
+      "hour": 17,
+      "Temperature_C": 24.17,
+      "Humidity_Percent": 59.78,
+      "MQ2_Gas_ppm": 156.08
+    },
+    {
+      "hour": 18,
+      "Temperature_C": 24.19,
+      "Humidity_Percent": 59.63,
+      "MQ2_Gas_ppm": 155.29
+    },
+    {
+      "hour": 19,
+      "Temperature_C": 24.27,
+      "Humidity_Percent": 59.37,
+      "MQ2_Gas_ppm": 160.1
+    },
+    {
+      "hour": 20,
+      "Temperature_C": 24.27,
+      "Humidity_Percent": 59.57,
+      "MQ2_Gas_ppm": 155.84
+    },
+    {
+      "hour": 21,
+      "Temperature_C": 24.26,
+      "Humidity_Percent": 59.66,
+      "MQ2_Gas_ppm": 158.27
+    },
+    {
+      "hour": 22,
+      "Temperature_C": 24.25,
+      "Humidity_Percent": 59.56,
+      "MQ2_Gas_ppm": 158.05
+    },
+    {
+      "hour": 23,
+      "Temperature_C": 24.26,
+      "Humidity_Percent": 59.69,
+      "MQ2_Gas_ppm": 155.95
+    }
+  ]
+}
