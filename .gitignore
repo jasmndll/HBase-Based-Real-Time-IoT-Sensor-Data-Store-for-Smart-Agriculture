@@ -10,7 +10,6 @@ target/
 .DS_Store
 Thumbs.db
 
-# Runtime / Benchmark outputs
-benchmark-results/
+# Runtime logs
 logs/
 *.log

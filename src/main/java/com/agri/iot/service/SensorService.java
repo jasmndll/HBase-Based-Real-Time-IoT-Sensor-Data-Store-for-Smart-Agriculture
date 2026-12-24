@@ -45,9 +45,9 @@ public class SensorService {
                 .stream().map(ReadingResponse::from).toList();
     }
 
-    public List<ReadingResponse> getFieldReadings(String fieldId, long startMs, long endMs, int limit) {
+    public List<ReadingResponse> getByZone(String zone, long startMs, long endMs, int limit) {
         validateTimeRange(startMs, endMs);
-        return queryRepo.findByFieldAndTimeWindow(fieldId, startMs, endMs, limit)
+        return queryRepo.findByZoneAndTimeWindow(zone, startMs, endMs, limit)
                 .stream().map(ReadingResponse::from).toList();
     }
 
@@ -56,12 +56,28 @@ public class SensorService {
         return queryRepo.aggregateBySensor(sensorId, startMs, endMs, granularity);
     }
 
-    public List<ReadingResponse> getAlerts(Double moistureBelow, Double tempAbove, long startMs, long endMs, int limit) {
+    public List<ReadingResponse> getSensorAnomalies(String sensorId, long startMs, long endMs, int limit) {
         validateTimeRange(startMs, endMs);
-        if (moistureBelow == null && tempAbove == null) {
-            throw new IllegalArgumentException("Provide at least one threshold: moistureBelow or tempAbove");
-        }
-        return queryRepo.findThresholdAlerts(moistureBelow, tempAbove, startMs, endMs, limit)
+        return queryRepo.findAnomaliesBySensor(sensorId, startMs, endMs, limit)
+                .stream().map(ReadingResponse::from).toList();
+    }
+
+    public List<ReadingResponse> getVentilationOffReadings(long startMs, long endMs, int limit) {
+        validateTimeRange(startMs, endMs);
+        return queryRepo.findByVentilationOff(startMs, endMs, limit)
+                .stream().map(ReadingResponse::from).toList();
+    }
+
+    public List<ReadingResponse> getGasAboveThreshold(double gasAbovePpm, long startMs, long endMs, int limit) {
+        validateTimeRange(startMs, endMs);
+        return queryRepo.findByGasAbove(gasAbovePpm, startMs, endMs, limit)
+                .stream().map(ReadingResponse::from).toList();
+    }
+
+    public List<ReadingResponse> getAlerts(
+            Double moistureBelow, Double tempAbove, Double gasAbove, long startMs, long endMs, int limit) {
+        validateTimeRange(startMs, endMs);
+        return queryRepo.findThresholdAlerts(moistureBelow, tempAbove, gasAbove, startMs, endMs, limit)
                 .stream().map(ReadingResponse::from).toList();
     }
 
@@ -75,15 +91,19 @@ public class SensorService {
         long ts = (req.timestampMs() == null || req.timestampMs() == 0L)
                 ? System.currentTimeMillis()
                 : req.timestampMs();
+        boolean dropout = (Double.compare(req.temperature(), 0.0) == 0 && Double.compare(req.humidity(), 0.0) == 0);
         return new SensorReading(
                 req.sensorId(),
                 ts,
-                req.soilMoisture(),
                 req.temperature(),
                 req.humidity(),
-                req.fieldId(),
-                req.location(),
-                req.battery()
+                req.gasPpm(),
+                req.soilMoisture(),
+                req.ventilationStatus(),
+                req.anomalyFlag(),
+                req.zone(),
+                dropout,
+                "synthetic"
         );
     }
 }

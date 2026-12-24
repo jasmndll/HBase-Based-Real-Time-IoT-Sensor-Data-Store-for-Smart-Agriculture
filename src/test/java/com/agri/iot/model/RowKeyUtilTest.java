@@ -1,5 +1,6 @@
 package com.agri.iot.model;
 
+import com.agri.iot.model.RowKeyUtil.RowKeyMode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -9,31 +10,34 @@ class RowKeyUtilTest {
     @Test
     void saltedRowKeyIsDeterministicAndParsesBack() {
         long ts = 1_734_280_000_000L;
-        String key1 = RowKeyUtil.buildSaltedRowKey("S0001", ts, 16);
-        String key2 = RowKeyUtil.buildSaltedRowKey("S0001", ts, 16);
+        String key1 = RowKeyUtil.buildRowKey("ESP32-S3-ZoneA", ts, RowKeyMode.SALTED, 16);
+        String key2 = RowKeyUtil.buildRowKey("ESP32-S3-ZoneA", ts, RowKeyMode.SALTED, 16);
 
         assertEquals(key1, key2);
-        assertEquals("S0001", RowKeyUtil.extractSensorId(key1));
+        assertEquals("ESP32-S3-ZoneA", RowKeyUtil.extractSensorId(key1, RowKeyMode.SALTED));
         assertEquals(ts, RowKeyUtil.extractTimestampMs(key1));
     }
 
     @Test
-    void newerTimestampSortsBeforeOlderTimestamp() {
-        long older = 1_734_280_000_000L;
-        long newer = 1_734_280_060_000L;
+    void unsaltedRowKeyParsesSensorAndTimestamp() {
+        long ts = 1_734_280_123_456L;
+        String key = RowKeyUtil.buildRowKey("ESP32-S3-ZoneB", ts, RowKeyMode.UNSALTED, 16);
 
-        String olderKey = RowKeyUtil.buildSaltedRowKey("S0001", older, 16);
-        String newerKey = RowKeyUtil.buildSaltedRowKey("S0001", newer, 16);
-
-        assertTrue(newerKey.compareTo(olderKey) < 0,
-                "Reversed timestamp must sort newer readings lexicographically before older ones");
+        assertTrue(key.startsWith("ESP32-S3-ZoneB_"));
+        assertEquals("ESP32-S3-ZoneB", RowKeyUtil.extractSensorId(key, RowKeyMode.UNSALTED));
+        assertEquals(ts, RowKeyUtil.extractTimestampMs(key));
     }
 
     @Test
-    void unsaltedRowKeyExtractsTimestamp() {
-        long ts = 1_734_280_123_456L;
-        String key = RowKeyUtil.buildUnsaltedRowKey("S0042", ts);
-        assertTrue(key.startsWith("S0042_"));
-        assertEquals(ts, RowKeyUtil.extractTimestampMs(key));
+    void newerTimestampSortsBeforeOlderTimestampInBothModes() {
+        long older = 1_734_280_000_000L;
+        long newer = 1_734_280_060_000L;
+
+        for (RowKeyMode mode : RowKeyMode.values()) {
+            String olderKey = RowKeyUtil.buildRowKey("ESP32-S3-ZoneA", older, mode, 16);
+            String newerKey = RowKeyUtil.buildRowKey("ESP32-S3-ZoneA", newer, mode, 16);
+            assertTrue(newerKey.compareTo(olderKey) < 0,
+                    "Reversed timestamp must sort newer readings first for mode " + mode);
+        }
     }
 }

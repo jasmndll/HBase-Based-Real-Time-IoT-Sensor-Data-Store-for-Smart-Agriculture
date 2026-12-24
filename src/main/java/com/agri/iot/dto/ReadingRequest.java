@@ -2,7 +2,10 @@ package com.agri.iot.dto;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public record ReadingRequest(
@@ -12,11 +15,7 @@ public record ReadingRequest(
         @PositiveOrZero(message = "timestampMs must be >= 0 (omit or 0 to use server time)")
         Long timestampMs,
 
-        @DecimalMin(value = "0.0", message = "soilMoisture must be >= 0")
-        @DecimalMax(value = "100.0", message = "soilMoisture must be <= 100")
-        double soilMoisture,
-
-        @DecimalMin(value = "-40.0", message = "temperature must be >= -40")
+        @DecimalMin(value = "0.0", message = "temperature must be >= 0")
         @DecimalMax(value = "80.0", message = "temperature must be <= 80")
         double temperature,
 
@@ -24,14 +23,22 @@ public record ReadingRequest(
         @DecimalMax(value = "100.0", message = "humidity must be <= 100")
         double humidity,
 
-        @NotBlank(message = "fieldId is required")
-        String fieldId,
+        @DecimalMin(value = "0.0", message = "gasPpm must be >= 0")
+        @DecimalMax(value = "10000.0", message = "gasPpm must be <= 10000")
+        double gasPpm,
 
-        @NotBlank(message = "location is required")
-        String location,
+        @DecimalMin(value = "0.0", message = "soilMoisture must be >= 0")
+        @DecimalMax(value = "100.0", message = "soilMoisture must be <= 100")
+        double soilMoisture,
 
-        @DecimalMin(value = "0.0", message = "battery must be >= 0")
-        @DecimalMax(value = "100.0", message = "battery must be <= 100")
-        double battery
+        @NotBlank(message = "ventilationStatus is required (ON or OFF)")
+        @Pattern(regexp = "ON|OFF", message = "ventilationStatus must be ON or OFF")
+        String ventilationStatus,
+
+        @Min(0) @Max(1)
+        int anomalyFlag,
+
+        @NotBlank(message = "zone is required")
+        String zone
 ) {
 }

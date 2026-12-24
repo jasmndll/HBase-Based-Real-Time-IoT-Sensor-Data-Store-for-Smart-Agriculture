@@ -1,87 +1,92 @@
 package com.agri.iot.model;
 
 /**
- * Utility for building and parsing HBase row keys.
+ * Utility for building and parsing HBase row keys in both {@code SALTED} and {@code UNSALTED} modes.
  *
- * <p>Primary (salted) format: {@code <2-digit-salt>_<sensorId>_<19-digit-reversed-timestamp>}
- * <br>Example: {@code 07_S001_9223370300123456789}
- *
- * <p>Why this format?
  * <ul>
- *   <li>Deterministic salt from {@code sensorId} distributes writes evenly across pre-split regions
- *       (preventing hotspotting) while still allowing O(1) prefix lookups for a known sensor.</li>
- *   <li>Reversed timestamp ({@code Long.MAX_VALUE - epochMs}) sorts newest readings first so the
- *       latest reading is always the first row under the sensor's prefix.</li>
+ *   <li>{@code UNSALTED} (default for 3-sensor real replay): {@code <sensorId>_<19-digit-reversedTimestamp>}</li>
+ *   <li>{@code SALTED} (for 500–1000+ sensor scale benchmarks): {@code <2-digit-salt>_<sensorId>_<19-digit-reversedTimestamp>}</li>
  * </ul>
+ *
+ * <p>Note: {@code hash(sensorId) % 16} can collide for a small sensor count (like 3 sensors) and does
+ * not spread a single sensor's writes across regions; salting is only beneficial at high sensor cardinality
+ * where sequential sensor IDs would otherwise hotspot on a single region.
  */
 public final class RowKeyUtil {
+
+    public enum RowKeyMode {
+        SALTED,
+        UNSALTED
+    }
 
     public static final int DEFAULT_SALT_BUCKETS = 16;
 
     private RowKeyUtil() {
     }
 
-    /**
-     * Computes deterministic 2-digit salt prefix (00..saltBuckets-1) for a sensorId.
-     */
     public static String computeSalt(String sensorId, int saltBuckets) {
         int hash = sensorId.hashCode() & Integer.MAX_VALUE;
         int bucket = hash % saltBuckets;
         return String.format("%02d", bucket);
     }
 
-    /**
-     * Formats reversed timestamp as a fixed-width 19-digit zero-padded string.
-     */
     public static String reverseTimestamp(long epochMillis) {
         long reversed = Long.MAX_VALUE - epochMillis;
         return String.format("%019d", reversed);
     }
 
-    /**
-     * Recovers original epochMillis from a reversed timestamp string.
-     */
     public static long unreverseTimestamp(String reversedStr) {
         long reversed = Long.parseLong(reversedStr);
         return Long.MAX_VALUE - reversed;
     }
 
-    /**
-     * Builds the salted row key: {@code <salt>_<sensorId>_<reversedTimestamp>}.
-     */
+    public static String buildRowKey(String sensorId, long epochMillis, RowKeyMode mode, int saltBuckets) {
+        return mode == RowKeyMode.SALTED
+                ? buildSaltedRowKey(sensorId, epochMillis, saltBuckets)
+                : buildUnsaltedRowKey(sensorId, epochMillis);
+    }
+
+    public static String buildSensorPrefix(String sensorId, RowKeyMode mode, int saltBuckets) {
+        return mode == RowKeyMode.SALTED
+                ? computeSalt(sensorId, saltBuckets) + "_" + sensorId + "_"
+                : sensorId + "_";
+    }
+
     public static String buildSaltedRowKey(String sensorId, long epochMillis, int saltBuckets) {
         return computeSalt(sensorId, saltBuckets) + "_" + sensorId + "_" + reverseTimestamp(epochMillis);
     }
 
-    /**
-     * Builds the prefix for scanning all readings of a single sensor (newest first).
-     */
     public static String buildSensorPrefix(String sensorId, int saltBuckets) {
         return computeSalt(sensorId, saltBuckets) + "_" + sensorId + "_";
     }
 
-    /**
-     * Builds the unsalted row key for Phase 7 benchmark comparisons: {@code <sensorId>_<reversedTimestamp>}.
-     */
     public static String buildUnsaltedRowKey(String sensorId, long epochMillis) {
         return sensorId + "_" + reverseTimestamp(epochMillis);
     }
 
     /**
-     * Extracts {@code sensorId} from a salted row key.
+     * Extracts {@code sensorId} from either a salted ({@code 07_ESP32-S3-ZoneA_<revTs>})
+     * or unsalted ({@code ESP32-S3-ZoneA_<revTs>}) row key.
      */
-    public static String extractSensorId(String saltedRowKey) {
-        int firstUnderscore = saltedRowKey.indexOf('_');
-        int lastUnderscore = saltedRowKey.lastIndexOf('_');
-        if (firstUnderscore < 0 || lastUnderscore <= firstUnderscore) {
-            throw new IllegalArgumentException("Invalid salted row key: " + saltedRowKey);
+    public static String extractSensorId(String rowKey, RowKeyMode mode) {
+        int lastUnderscore = rowKey.lastIndexOf('_');
+        if (lastUnderscore <= 0) {
+            throw new IllegalArgumentException("Invalid row key: " + rowKey);
         }
-        return saltedRowKey.substring(firstUnderscore + 1, lastUnderscore);
+        if (mode == RowKeyMode.SALTED) {
+            int firstUnderscore = rowKey.indexOf('_');
+            if (firstUnderscore < 0 || firstUnderscore >= lastUnderscore) {
+                throw new IllegalArgumentException("Invalid salted row key: " + rowKey);
+            }
+            return rowKey.substring(firstUnderscore + 1, lastUnderscore);
+        }
+        return rowKey.substring(0, lastUnderscore);
     }
 
-    /**
-     * Extracts {@code epochMillis} from either a salted or unsalted row key.
-     */
+    public static String extractSensorId(String saltedRowKey) {
+        return extractSensorId(saltedRowKey, RowKeyMode.SALTED);
+    }
+
     public static long extractTimestampMs(String rowKey) {
         int lastUnderscore = rowKey.lastIndexOf('_');
         if (lastUnderscore < 0 || lastUnderscore == rowKey.length() - 1) {

@@ -4,6 +4,7 @@ import com.agri.iot.config.AppProperties;
 import com.agri.iot.config.HBaseConfig;
 import com.agri.iot.exception.HBaseStorageException;
 import com.agri.iot.model.RowKeyUtil;
+import com.agri.iot.model.RowKeyUtil.RowKeyMode;
 import com.agri.iot.model.SensorReading;
 import com.agri.iot.model.SensorStats;
 import org.apache.hadoop.hbase.CompareOperator;
@@ -33,16 +34,8 @@ import java.util.Optional;
 import static com.agri.iot.repository.SensorIngestionRepository.*;
 
 /**
- * Phase 5: HBase Query Layer.
- *
- * <p>Performance characteristics by row key ({@code <salt>_<sensorId>_<reversedTimestamp>}):
- * <ul>
- *   <li><b>FAST (O(1) / sequential prefix scan):</b> Latest reading for a sensor, time-range scan for a sensor,
- *       and per-sensor aggregations (hour/day) because the deterministic salt + sensorId prefix targets a single region.</li>
- *   <li><b>SLOWER (multi-region scan with server-side filters):</b> Field-wide queries and global threshold alerts,
- *       because {@code field_id} and metric values are not part of the row key. Server-side
- *       {@link SingleColumnValueFilter}s push predicate evaluation to RegionServers to minimize network transfer.</li>
- * </ul>
+ * Phase 5: HBase Query Layer supporting both {@code UNSALTED} and {@code SALTED} row keys,
+ * dropout-aware aggregations, and real-field queries (anomalies, ventilation OFF, gas > threshold).
  */
 @Repository
 public class SensorQueryRepository {
@@ -62,35 +55,35 @@ public class SensorQueryRepository {
         this.props = props;
     }
 
-    /**
-     * 1. Latest reading for a sensor (O(1) prefix scan with limit=1 because timestamps are reversed).
-     */
     public Optional<SensorReading> findLatestBySensor(String sensorId) {
-        String prefix = RowKeyUtil.buildSensorPrefix(sensorId, props.getHbase().getSaltBuckets());
+        return findLatestBySensor(sensorId, props.getHbase().getTableName(), props.getRowKeyMode());
+    }
+
+    public Optional<SensorReading> findLatestBySensor(String sensorId, String tableName, RowKeyMode mode) {
+        String prefix = RowKeyUtil.buildSensorPrefix(sensorId, mode, props.getHbase().getSaltBuckets());
         Scan scan = new Scan()
-                .setStartRow(Bytes.toBytes(prefix))
-                .setStopRow(Bytes.toBytes(prefix + "\uffff"))
+                .withStartRow(Bytes.toBytes(prefix))
+                .withStopRow(Bytes.toBytes(prefix + "\uffff"))
                 .setCaching(1)
                 .setLimit(1);
 
-        try (Table table = getTable()) {
-            try (ResultScanner scanner = table.getScanner(scan)) {
-                Result r = scanner.next();
-                return r == null ? Optional.empty() : Optional.of(mapResult(r));
-            }
+        try (Table table = getTable(tableName); ResultScanner scanner = table.getScanner(scan)) {
+            Result r = scanner.next();
+            return r == null ? Optional.empty() : Optional.of(mapResult(r, mode));
         } catch (IOException e) {
             throw new HBaseStorageException("Failed to fetch latest reading for " + sensorId, e);
         }
     }
 
-    /**
-     * 2. Readings for a sensor in a time range [startMs, endMs] (fast sequential range scan).
-     */
     public List<SensorReading> findBySensorAndTimeRange(String sensorId, long startMs, long endMs, int limit) {
+        return findBySensorAndTimeRange(sensorId, startMs, endMs, limit, props.getHbase().getTableName(), props.getRowKeyMode());
+    }
+
+    public List<SensorReading> findBySensorAndTimeRange(
+            String sensorId, long startMs, long endMs, int limit, String tableName, RowKeyMode mode) {
         int buckets = props.getHbase().getSaltBuckets();
-        // Reversed timestamp: larger epochMs -> smaller row key
-        String startRow = RowKeyUtil.buildSaltedRowKey(sensorId, endMs, buckets);
-        String stopRow = RowKeyUtil.buildSaltedRowKey(sensorId, startMs, buckets) + "\uffff";
+        String startRow = RowKeyUtil.buildRowKey(sensorId, endMs, mode, buckets);
+        String stopRow = RowKeyUtil.buildRowKey(sensorId, startMs, mode, buckets) + "\uffff";
 
         Scan scan = new Scan()
                 .withStartRow(Bytes.toBytes(startRow))
@@ -98,111 +91,195 @@ public class SensorQueryRepository {
                 .setCaching(Math.min(limit, 500))
                 .setLimit(limit);
 
-        return executeScan(scan);
+        return executeScan(scan, tableName, mode);
     }
 
-    /**
-     * 3. All sensors in a field over a time window (multi-region scan + server-side SingleColumnValueFilter).
-     */
-    public List<SensorReading> findByFieldAndTimeWindow(String fieldId, long startMs, long endMs, int limit) {
-        SingleColumnValueFilter fieldFilter = new SingleColumnValueFilter(
-                CF_META, COL_FIELD_ID, CompareOperator.EQUAL, Bytes.toBytes(fieldId));
-        fieldFilter.setFilterIfMissing(true);
+    public List<SensorReading> findByZoneAndTimeWindow(String zone, long startMs, long endMs, int limit) {
+        SingleColumnValueFilter zoneFilter = new SingleColumnValueFilter(
+                CF_META, COL_ZONE, CompareOperator.EQUAL, Bytes.toBytes(zone));
+        zoneFilter.setFilterIfMissing(true);
 
         Scan scan = new Scan()
-                .setFilter(fieldFilter)
-                .setCaching(500)
-                .setLimit(limit);
-        try {
-            scan.setTimeRange(startMs, endMs + 1);
-        } catch (IOException e) {
-            throw new IllegalArgumentException("Invalid time range: " + startMs + " .. " + endMs, e);
-        }
-        return executeScan(scan);
+                .setFilter(zoneFilter)
+                .setCaching(500);
+        return executeScanInEventWindow(scan, props.getHbase().getTableName(), props.getRowKeyMode(), startMs, endMs, limit);
     }
 
     /**
-     * 4. Aggregations: avg, min, max per sensor per HOUR or DAY.
+     * Hourly or daily aggregations for a sensor.
+     * Excludes {@code sensorDropout == true} rows (0.0 temp/humidity) ONLY; non-dropout anomaly rows remain included.
      */
     public List<SensorStats> aggregateBySensor(String sensorId, long startMs, long endMs, Granularity granularity) {
-        List<SensorReading> readings = findBySensorAndTimeRange(sensorId, startMs, endMs, 50_000);
+        List<SensorReading> readings = findBySensorAndTimeRange(sensorId, startMs, endMs, 60_000);
         Map<String, List<SensorReading>> grouped = new LinkedHashMap<>();
 
         DateTimeFormatter fmt = (granularity == Granularity.HOUR) ? HOUR_FMT : DAY_FMT;
         for (SensorReading r : readings) {
             ZonedDateTime zdt = Instant.ofEpochMilli(r.timestampMs()).atZone(ZoneOffset.UTC);
-            String bucket = zdt.format(fmt);
-            grouped.computeIfAbsent(bucket, k -> new ArrayList<>()).add(r);
+            grouped.computeIfAbsent(zdt.format(fmt), k -> new ArrayList<>()).add(r);
         }
 
         List<SensorStats> stats = new ArrayList<>(grouped.size());
         for (Map.Entry<String, List<SensorReading>> entry : grouped.entrySet()) {
-            List<SensorReading> list = entry.getValue();
-            DoubleSummaryStatistics mStats = list.stream().mapToDouble(SensorReading::soilMoisture).summaryStatistics();
-            DoubleSummaryStatistics tStats = list.stream().mapToDouble(SensorReading::temperature).summaryStatistics();
-            DoubleSummaryStatistics hStats = list.stream().mapToDouble(SensorReading::humidity).summaryStatistics();
+            List<SensorReading> allInBucket = entry.getValue();
+            List<SensorReading> valid = allInBucket.stream().filter(r -> !r.sensorDropout()).toList();
+            long excludedDropouts = allInBucket.size() - valid.size();
+
+            if (valid.isEmpty()) {
+                stats.add(new SensorStats(sensorId, entry.getKey(), 0, excludedDropouts,
+                        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+                continue;
+            }
+
+            DoubleSummaryStatistics tStats = valid.stream().mapToDouble(SensorReading::temperature).summaryStatistics();
+            DoubleSummaryStatistics hStats = valid.stream().mapToDouble(SensorReading::humidity).summaryStatistics();
+            DoubleSummaryStatistics gStats = valid.stream().mapToDouble(SensorReading::gasPpm).summaryStatistics();
+            DoubleSummaryStatistics mStats = valid.stream().mapToDouble(SensorReading::soilMoisture).summaryStatistics();
 
             stats.add(new SensorStats(
                     sensorId,
                     entry.getKey(),
-                    list.size(),
-                    round2(mStats.getAverage()), round2(mStats.getMin()), round2(mStats.getMax()),
+                    valid.size(),
+                    excludedDropouts,
                     round2(tStats.getAverage()), round2(tStats.getMin()), round2(tStats.getMax()),
-                    round2(hStats.getAverage()), round2(hStats.getMin()), round2(hStats.getMax())
+                    round2(hStats.getAverage()), round2(hStats.getMin()), round2(hStats.getMax()),
+                    round2(gStats.getAverage()), round2(gStats.getMin()), round2(gStats.getMax()),
+                    round2(mStats.getAverage()), round2(mStats.getMin()), round2(mStats.getMax())
             ));
         }
         return stats;
     }
 
     /**
-     * 5. Threshold alerts (e.g. soil moisture below X or temperature above Y) using server-side HBase scan filters.
+     * All anomalies (both {@code Anomaly_Flag=1} and {@code sensor_dropout=true}) for a sensor in a time range.
+     */
+    public List<SensorReading> findAnomaliesBySensor(String sensorId, long startMs, long endMs, int limit) {
+        RowKeyMode mode = props.getRowKeyMode();
+        int buckets = props.getHbase().getSaltBuckets();
+        String startRow = RowKeyUtil.buildRowKey(sensorId, endMs, mode, buckets);
+        String stopRow = RowKeyUtil.buildRowKey(sensorId, startMs, mode, buckets) + "\uffff";
+
+        FilterList anomalyOrDropout = new FilterList(FilterList.Operator.MUST_PASS_ONE);
+        SingleColumnValueFilter anomalyFilter = new SingleColumnValueFilter(
+                CF_META, COL_ANOMALY_FLAG, CompareOperator.EQUAL, Bytes.toBytes("1"));
+        anomalyFilter.setFilterIfMissing(true);
+        SingleColumnValueFilter dropoutFilter = new SingleColumnValueFilter(
+                CF_META, COL_SENSOR_DROPOUT, CompareOperator.EQUAL, Bytes.toBytes("true"));
+        dropoutFilter.setFilterIfMissing(true);
+        anomalyOrDropout.addFilter(anomalyFilter);
+        anomalyOrDropout.addFilter(dropoutFilter);
+
+        Scan scan = new Scan()
+                .withStartRow(Bytes.toBytes(startRow))
+                .withStopRow(Bytes.toBytes(stopRow))
+                .setFilter(anomalyOrDropout)
+                .setCaching(250)
+                .setLimit(limit);
+
+        return executeScan(scan, props.getHbase().getTableName(), mode);
+    }
+
+    /**
+     * Readings recorded while {@code Ventilation_Status == OFF}.
+     */
+    public List<SensorReading> findByVentilationOff(long startMs, long endMs, int limit) {
+        SingleColumnValueFilter ventFilter = new SingleColumnValueFilter(
+                CF_META, COL_VENTILATION_STATUS, CompareOperator.EQUAL, Bytes.toBytes("OFF"));
+        ventFilter.setFilterIfMissing(true);
+
+        Scan scan = new Scan()
+                .setFilter(ventFilter)
+                .setCaching(500);
+        return executeScanInEventWindow(scan, props.getHbase().getTableName(), props.getRowKeyMode(), startMs, endMs, limit);
+    }
+
+    /**
+     * Readings where {@code m:gas_ppm > gasThresholdPpm} using zero-padded 7-char lexicographical comparison.
+     */
+    public List<SensorReading> findByGasAbove(double gasThresholdPpm, long startMs, long endMs, int limit) {
+        SingleColumnValueFilter gasFilter = new SingleColumnValueFilter(
+                CF_MEASUREMENTS, COL_GAS_PPM, CompareOperator.GREATER, Bytes.toBytes(formatGas7(gasThresholdPpm)));
+        gasFilter.setFilterIfMissing(true);
+
+        Scan scan = new Scan()
+                .setFilter(gasFilter)
+                .setCaching(500);
+        return executeScanInEventWindow(scan, props.getHbase().getTableName(), props.getRowKeyMode(), startMs, endMs, limit);
+    }
+
+    /**
+     * Combined threshold & anomaly alerts (returns both threshold breaches and sensor dropouts/anomalies).
      */
     public List<SensorReading> findThresholdAlerts(
             Double moistureBelow,
             Double tempAbove,
+            Double gasAbove,
             long startMs,
             long endMs,
             int limit
     ) {
         FilterList filterList = new FilterList(FilterList.Operator.MUST_PASS_ONE);
         if (moistureBelow != null) {
-            SingleColumnValueFilter moistureFilter = new SingleColumnValueFilter(
-                    CF_MEASUREMENTS,
-                    COL_SOIL_MOISTURE,
-                    CompareOperator.LESS,
-                    Bytes.toBytes(formatMetric(moistureBelow)));
-            moistureFilter.setFilterIfMissing(true);
-            filterList.addFilter(moistureFilter);
+            SingleColumnValueFilter f = new SingleColumnValueFilter(
+                    CF_MEASUREMENTS, COL_SOIL_MOISTURE, CompareOperator.LESS, Bytes.toBytes(formatMetric6(moistureBelow)));
+            f.setFilterIfMissing(true);
+            filterList.addFilter(f);
         }
         if (tempAbove != null) {
-            SingleColumnValueFilter tempFilter = new SingleColumnValueFilter(
-                    CF_MEASUREMENTS,
-                    COL_TEMPERATURE,
-                    CompareOperator.GREATER,
-                    Bytes.toBytes(formatMetric(tempAbove)));
-            tempFilter.setFilterIfMissing(true);
-            filterList.addFilter(tempFilter);
+            SingleColumnValueFilter f = new SingleColumnValueFilter(
+                    CF_MEASUREMENTS, COL_TEMPERATURE, CompareOperator.GREATER, Bytes.toBytes(formatMetric6(tempAbove)));
+            f.setFilterIfMissing(true);
+            filterList.addFilter(f);
         }
+        if (gasAbove != null) {
+            SingleColumnValueFilter f = new SingleColumnValueFilter(
+                    CF_MEASUREMENTS, COL_GAS_PPM, CompareOperator.GREATER, Bytes.toBytes(formatGas7(gasAbove)));
+            f.setFilterIfMissing(true);
+            filterList.addFilter(f);
+        }
+
+        // Always include flagged anomalies and sensor dropouts in alert scans
+        SingleColumnValueFilter anomalyFilter = new SingleColumnValueFilter(
+                CF_META, COL_ANOMALY_FLAG, CompareOperator.EQUAL, Bytes.toBytes("1"));
+        anomalyFilter.setFilterIfMissing(true);
+        SingleColumnValueFilter dropoutFilter = new SingleColumnValueFilter(
+                CF_META, COL_SENSOR_DROPOUT, CompareOperator.EQUAL, Bytes.toBytes("true"));
+        dropoutFilter.setFilterIfMissing(true);
+        filterList.addFilter(anomalyFilter);
+        filterList.addFilter(dropoutFilter);
 
         Scan scan = new Scan()
-                .setCaching(500)
-                .setLimit(limit);
-        if (!filterList.getFilters().isEmpty()) {
-            scan.setFilter(filterList);
-        }
-        try {
-            scan.setTimeRange(startMs, endMs + 1);
-        } catch (IOException e) {
-            throw new IllegalArgumentException("Invalid time range: " + startMs + " .. " + endMs, e);
-        }
-        return executeScan(scan);
+                .setFilter(filterList)
+                .setCaching(500);
+        return executeScanInEventWindow(scan, props.getHbase().getTableName(), props.getRowKeyMode(), startMs, endMs, limit);
     }
 
-    private List<SensorReading> executeScan(Scan scan) {
-        List<SensorReading> results = new ArrayList<>();
-        try (Table table = getTable(); ResultScanner scanner = table.getScanner(scan)) {
+    private List<SensorReading> executeScanInEventWindow(
+            Scan scan, String tableName, RowKeyMode mode, long startMs, long endMs, int limit) {
+        List<SensorReading> matches = new ArrayList<>();
+        int scanCap = Math.max(limit * 20, 5_000);
+        try (Table table = getTable(tableName); ResultScanner scanner = table.getScanner(scan)) {
             for (Result r : scanner) {
-                results.add(mapResult(r));
+                SensorReading reading = mapResult(r, mode);
+                if (reading.timestampMs() >= startMs && reading.timestampMs() <= endMs) {
+                    matches.add(reading);
+                    if (matches.size() >= scanCap) {
+                        break;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new HBaseStorageException("HBase scan failed: " + e.getMessage(), e);
+        }
+        matches.sort((a, b) -> Long.compare(b.timestampMs(), a.timestampMs()));
+        return matches.size() <= limit ? matches : matches.subList(0, limit);
+    }
+
+    private List<SensorReading> executeScan(Scan scan, String tableName, RowKeyMode mode) {
+        List<SensorReading> results = new ArrayList<>();
+        try (Table table = getTable(tableName); ResultScanner scanner = table.getScanner(scan)) {
+            for (Result r : scanner) {
+                results.add(mapResult(r, mode));
             }
         } catch (IOException e) {
             throw new HBaseStorageException("HBase scan failed: " + e.getMessage(), e);
@@ -210,31 +287,37 @@ public class SensorQueryRepository {
         return results;
     }
 
-    private Table getTable() throws IOException {
+    private Table getTable(String tableName) throws IOException {
         Connection conn = hBaseConfig.getConnection();
-        return conn.getTable(TableName.valueOf(props.getHbase().getTableName()));
+        return conn.getTable(TableName.valueOf(tableName));
     }
 
-    private SensorReading mapResult(Result r) {
+    private SensorReading mapResult(Result r, RowKeyMode mode) {
         String rowKey = Bytes.toString(r.getRow());
-        String sensorId = RowKeyUtil.extractSensorId(rowKey);
+        String sensorId = RowKeyUtil.extractSensorId(rowKey, mode);
         long timestampMs = RowKeyUtil.extractTimestampMs(rowKey);
 
-        double moisture = parseDouble(r.getValue(CF_MEASUREMENTS, COL_SOIL_MOISTURE));
         double temperature = parseDouble(r.getValue(CF_MEASUREMENTS, COL_TEMPERATURE));
         double humidity = parseDouble(r.getValue(CF_MEASUREMENTS, COL_HUMIDITY));
-        String fieldId = Bytes.toString(r.getValue(CF_META, COL_FIELD_ID));
-        String location = Bytes.toString(r.getValue(CF_META, COL_LOCATION));
-        double battery = parseDouble(r.getValue(CF_META, COL_BATTERY));
+        double gasPpm = parseDouble(r.getValue(CF_MEASUREMENTS, COL_GAS_PPM));
+        double soilMoisture = parseDouble(r.getValue(CF_MEASUREMENTS, COL_SOIL_MOISTURE));
 
-        return new SensorReading(sensorId, timestampMs, moisture, temperature, humidity, fieldId, location, battery);
+        String vent = Bytes.toString(r.getValue(CF_META, COL_VENTILATION_STATUS));
+        int anomalyFlag = parseInt(r.getValue(CF_META, COL_ANOMALY_FLAG));
+        String zone = Bytes.toString(r.getValue(CF_META, COL_ZONE));
+        boolean dropout = Boolean.parseBoolean(Bytes.toString(r.getValue(CF_META, COL_SENSOR_DROPOUT)));
+        String source = Bytes.toString(r.getValue(CF_META, COL_SOURCE));
+
+        return new SensorReading(sensorId, timestampMs, temperature, humidity, gasPpm,
+                soilMoisture, vent, anomalyFlag, zone, dropout, source);
     }
 
     private static double parseDouble(byte[] bytes) {
-        if (bytes == null) {
-            return 0.0;
-        }
-        return Double.parseDouble(Bytes.toString(bytes));
+        return bytes == null ? 0.0 : Double.parseDouble(Bytes.toString(bytes));
+    }
+
+    private static int parseInt(byte[] bytes) {
+        return bytes == null ? 0 : Integer.parseInt(Bytes.toString(bytes));
     }
 
     private static double round2(double value) {

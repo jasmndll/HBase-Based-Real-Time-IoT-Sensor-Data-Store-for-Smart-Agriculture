@@ -12,6 +12,9 @@ springdoc:
     path: /swagger-ui.html
     operationsSorter: method
 
+rowkey:
+  mode: unsalted   # salted | unsalted (default unsalted sensorId_reversedTimestamp for 3-sensor real replay)
+
 app:
   hbase:
     zookeeper-quorum: localhost
@@ -23,13 +26,15 @@ app:
     max-retries: 5
     operation-timeout-ms: 10000
     rpc-timeout-ms: 5000
-    connect-on-startup: false     # Set true when HBase is running; allows app/Swagger to boot even before HBase starts
+    connect-on-startup: false     # Set true when HBase is running; allows app/Swagger to boot lazily
   simulator:
-    sensor-count: 50
-    field-count: 5
+    sensor-count: 500
+    field-count: 10
     readings-per-second: 100
-    anomaly-probability: 0.03
+    anomaly-probability: 0.05
+    replay-csv-path: data/smart_poultry_iot_sensor_data.csv
   benchmark:
     output-dir: benchmark-results
     batch-size: 500
+    synthetic-sensor-count: 500
     default-row-counts: [10000, 100000, 1000000]

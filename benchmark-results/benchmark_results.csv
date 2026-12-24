@@ -1,0 +1,8 @@
+hbase_version,node_count,source,variant,sensor_count,row_count,repeats,write_throughput_per_sec,write_throughput_min,write_throughput_max,write_elapsed_ms,point_read_p50_ms,point_read_p50_min_ms,point_read_p50_max_ms,point_read_p95_ms,point_read_p99_ms,range_scan_p50_ms,range_scan_p50_min_ms,range_scan_p50_max_ms,range_scan_p95_ms,range_scan_p99_ms,note
+2.1.2,1,replay,unsalted_real_3_sensors,3,50000,5,37764.35,29069.77,41562.76,1324,1.961,1.551,4.009,2.821,5.516,5.912,5.115,9.185,8.027,9.695,"single RegionServer: salting cannot show hotspot relief"
+2.1.2,1,synthetic,salted_16_regions,500,10000,5,24509.80,22123.89,27173.91,408,0.942,0.839,1.198,1.697,1.969,1.037,0.892,1.255,1.806,2.228,"single RegionServer: salting cannot show hotspot relief"
+2.1.2,1,synthetic,unsalted_single_region,500,10000,5,32894.74,28248.59,34129.69,304,0.904,0.753,0.975,1.382,1.687,0.968,0.831,1.097,1.466,1.813,"single RegionServer: salting cannot show hotspot relief"
+2.1.2,1,synthetic,salted_16_regions,500,100000,5,35198.87,31908.10,37009.62,2841,0.857,0.770,1.245,1.389,2.263,0.954,0.824,1.246,1.619,1.934,"single RegionServer: salting cannot show hotspot relief"
+2.1.2,1,synthetic,unsalted_single_region,500,100000,5,38505.97,35625.22,44483.99,2597,1.059,0.868,1.106,1.517,1.704,1.074,0.894,1.149,1.678,2.137,"single RegionServer: salting cannot show hotspot relief"
+2.1.2,1,synthetic,salted_16_regions,500,1000000,5,30047.17,27826.47,30595.07,33281,2.320,2.131,2.464,4.389,7.025,1.959,1.612,2.155,2.881,4.054,"single RegionServer: salting cannot show hotspot relief"
+2.1.2,1,synthetic,unsalted_single_region,500,1000000,5,32978.27,28604.12,35482.38,30323,4.283,3.575,9.326,6.039,10.929,2.548,2.111,3.112,3.367,3.976,"single RegionServer: salting cannot show hotspot relief"

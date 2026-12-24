@@ -18,7 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/readings")
-@Tag(name = "Sensor Readings", description = "Ingest and query real-time smart agriculture IoT sensor readings")
+@Tag(name = "Sensor Readings", description = "Ingest and query real-time & replayed IoT sensor readings")
 public class ReadingController {
 
     private final SensorService sensorService;
@@ -56,19 +56,19 @@ public class ReadingController {
         return sensorService.getSensorRange(sensorId, startMs, endMs, limit);
     }
 
-    @GetMapping("/field/{fieldId}")
-    @Operation(summary = "Get readings for all sensors in a field over a time window")
-    public List<ReadingResponse> getByField(
-            @PathVariable String fieldId,
+    @GetMapping("/zone/{zone}")
+    @Operation(summary = "Get readings for all sensors in a zone over a time window")
+    public List<ReadingResponse> getByZone(
+            @PathVariable String zone,
             @RequestParam long startMs,
             @RequestParam long endMs,
             @RequestParam(defaultValue = "500") int limit
     ) {
-        return sensorService.getFieldReadings(fieldId, startMs, endMs, limit);
+        return sensorService.getByZone(zone, startMs, endMs, limit);
     }
 
     @GetMapping("/{sensorId}/stats")
-    @Operation(summary = "Aggregate avg/min/max per sensor per HOUR or DAY")
+    @Operation(summary = "Hourly/daily avg/min/max aggregations (excludes sensor dropouts only)")
     public List<SensorStats> getStats(
             @PathVariable String sensorId,
             @RequestParam long startMs,
@@ -78,15 +78,48 @@ public class ReadingController {
         return sensorService.getSensorStats(sensorId, startMs, endMs, granularity);
     }
 
+    @GetMapping("/{sensorId}/anomalies")
+    @Operation(summary = "Get all anomalies and sensor dropouts for a sensor in a time range")
+    public List<ReadingResponse> getSensorAnomalies(
+            @PathVariable String sensorId,
+            @RequestParam long startMs,
+            @RequestParam long endMs,
+            @RequestParam(defaultValue = "500") int limit
+    ) {
+        return sensorService.getSensorAnomalies(sensorId, startMs, endMs, limit);
+    }
+
+    @GetMapping("/ventilation-off")
+    @Operation(summary = "Get readings recorded while Ventilation_Status was OFF")
+    public List<ReadingResponse> getVentilationOff(
+            @RequestParam long startMs,
+            @RequestParam long endMs,
+            @RequestParam(defaultValue = "500") int limit
+    ) {
+        return sensorService.getVentilationOffReadings(startMs, endMs, limit);
+    }
+
+    @GetMapping("/gas-alerts")
+    @Operation(summary = "Get readings where MQ2 gas_ppm exceeded a threshold")
+    public List<ReadingResponse> getGasAlerts(
+            @RequestParam(defaultValue = "300.0") double gasAbovePpm,
+            @RequestParam long startMs,
+            @RequestParam long endMs,
+            @RequestParam(defaultValue = "500") int limit
+    ) {
+        return sensorService.getGasAboveThreshold(gasAbovePpm, startMs, endMs, limit);
+    }
+
     @GetMapping("/alerts")
-    @Operation(summary = "Find threshold alerts (soilMoisture < X or temperature > Y) using server-side HBase filters")
+    @Operation(summary = "Combined alerts (threshold breaches + anomaly_flag=1 + sensor_dropout=true)")
     public List<ReadingResponse> getAlerts(
             @RequestParam(required = false) Double moistureBelow,
             @RequestParam(required = false) Double tempAbove,
+            @RequestParam(required = false) Double gasAbove,
             @RequestParam long startMs,
             @RequestParam long endMs,
             @RequestParam(defaultValue = "200") int limit
     ) {
-        return sensorService.getAlerts(moistureBelow, tempAbove, startMs, endMs, limit);
+        return sensorService.getAlerts(moistureBelow, tempAbove, gasAbove, startMs, endMs, limit);
     }
 }

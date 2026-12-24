@@ -4,6 +4,7 @@ import com.agri.iot.config.AppProperties;
 import com.agri.iot.config.HBaseConfig;
 import com.agri.iot.exception.HBaseStorageException;
 import com.agri.iot.model.RowKeyUtil;
+import com.agri.iot.model.RowKeyUtil.RowKeyMode;
 import com.agri.iot.model.SensorReading;
 import org.apache.hadoop.hbase.TableName;
 import org.apache.hadoop.hbase.client.BufferedMutator;
@@ -26,8 +27,7 @@ import java.util.Locale;
  * Phase 4: High-throughput HBase Ingestion Repository.
  *
  * <p>Uses {@link BufferedMutator} backed by the shared {@link Connection} pool to batch
- * {@link Put} mutations asynchronously into 4 MB buffers, reducing RPC round-trips.
- * Captures and retries failed mutations via {@link BufferedMutator.ExceptionListener}.
+ * {@link Put} mutations asynchronously into 4 MB buffers.
  */
 @Repository
 public class SensorIngestionRepository {
@@ -37,12 +37,16 @@ public class SensorIngestionRepository {
     public static final byte[] CF_MEASUREMENTS = Bytes.toBytes("m");
     public static final byte[] CF_META = Bytes.toBytes("meta");
 
-    public static final byte[] COL_SOIL_MOISTURE = Bytes.toBytes("soil_moisture");
     public static final byte[] COL_TEMPERATURE = Bytes.toBytes("temperature");
     public static final byte[] COL_HUMIDITY = Bytes.toBytes("humidity");
-    public static final byte[] COL_FIELD_ID = Bytes.toBytes("field_id");
-    public static final byte[] COL_LOCATION = Bytes.toBytes("location");
-    public static final byte[] COL_BATTERY = Bytes.toBytes("battery");
+    public static final byte[] COL_GAS_PPM = Bytes.toBytes("gas_ppm");
+    public static final byte[] COL_SOIL_MOISTURE = Bytes.toBytes("soil_moisture");
+
+    public static final byte[] COL_VENTILATION_STATUS = Bytes.toBytes("ventilation_status");
+    public static final byte[] COL_ANOMALY_FLAG = Bytes.toBytes("anomaly_flag");
+    public static final byte[] COL_ZONE = Bytes.toBytes("zone");
+    public static final byte[] COL_SENSOR_DROPOUT = Bytes.toBytes("sensor_dropout");
+    public static final byte[] COL_SOURCE = Bytes.toBytes("source");
 
     private final HBaseConfig hBaseConfig;
     private final AppProperties props;
@@ -55,17 +59,11 @@ public class SensorIngestionRepository {
     public record IngestionResult(int totalRequested, int succeeded, int failed, long elapsedMs, double writesPerSec) {
     }
 
-    /**
-     * Ingests a batch of readings into the primary salted {@code sensor_readings} table.
-     */
     public IngestionResult ingestBatch(List<SensorReading> readings) {
-        return ingestBatchToTable(readings, props.getHbase().getTableName(), true);
+        return ingestBatchToTable(readings, props.getHbase().getTableName(), props.getRowKeyMode());
     }
 
-    /**
-     * Ingests a batch of readings into a specified table (salted or unsalted for benchmarks).
-     */
-    public IngestionResult ingestBatchToTable(List<SensorReading> readings, String tableNameStr, boolean salted) {
+    public IngestionResult ingestBatchToTable(List<SensorReading> readings, String tableNameStr, RowKeyMode mode) {
         if (readings == null || readings.isEmpty()) {
             return new IngestionResult(0, 0, 0, 0, 0.0);
         }
@@ -89,14 +87,11 @@ public class SensorIngestionRepository {
             Connection conn = hBaseConfig.getConnection();
             try (BufferedMutator mutator = conn.getBufferedMutator(params)) {
                 for (SensorReading r : readings) {
-                    Put put = toPut(r, salted);
-                    mutator.mutate(put);
+                    mutator.mutate(toPut(r, mode));
                 }
                 mutator.flush();
             }
         } catch (RetriesExhaustedWithDetailsException e) {
-            failedCount += e.getNumExceptions();
-            log.error("HBase batch write exhausted retries for {} rows: {}", e.getNumExceptions(), e.getMessage());
             throw new HBaseStorageException("Failed to ingest batch after retries: " + e.getMessage(), e);
         } catch (IOException e) {
             throw new HBaseStorageException("HBase I/O error during batch ingestion: " + e.getMessage(), e);
@@ -110,36 +105,38 @@ public class SensorIngestionRepository {
         int succeeded = Math.max(0, readings.size() - failedCount);
         double writesPerSec = (succeeded * 1000.0) / elapsedMs;
 
-        log.info("Ingested {}/{} readings into '{}' in {} ms ({} writes/sec)",
-                succeeded, readings.size(), tableNameStr, elapsedMs, String.format(Locale.US, "%.1f", writesPerSec));
+        log.info("Ingested {}/{} readings (mode={}) into '{}' in {} ms ({} writes/sec)",
+                succeeded, readings.size(), mode, tableNameStr, elapsedMs, String.format(Locale.US, "%.1f", writesPerSec));
 
         return new IngestionResult(readings.size(), succeeded, failedCount, elapsedMs, writesPerSec);
     }
 
-    /**
-     * Converts a {@link SensorReading} into an HBase {@link Put}.
-     *
-     * <p>Numeric values are stored as zero-padded fixed-width strings ({@code %06.2f}) so that
-     * lexicographical byte comparison in HBase {@code SingleColumnValueFilter} matches numerical order
-     * and cells remain human-readable in HBase Shell.
-     */
-    public Put toPut(SensorReading r, boolean salted) {
-        String rowKey = salted
-                ? RowKeyUtil.buildSaltedRowKey(r.sensorId(), r.timestampMs(), props.getHbase().getSaltBuckets())
-                : RowKeyUtil.buildUnsaltedRowKey(r.sensorId(), r.timestampMs());
+    public Put toPut(SensorReading r, RowKeyMode mode) {
+        String rowKey = RowKeyUtil.buildRowKey(r.sensorId(), r.timestampMs(), mode, props.getHbase().getSaltBuckets());
 
+        // Omit event timestamp from addColumn so HBase uses ingestion wall-clock time for TTL retention;
+        // otherwise historical CSV replays older than TTL (30 days) would be expired immediately on write.
         Put put = new Put(Bytes.toBytes(rowKey));
-        put.addColumn(CF_MEASUREMENTS, COL_SOIL_MOISTURE, r.timestampMs(), Bytes.toBytes(formatMetric(r.soilMoisture())));
-        put.addColumn(CF_MEASUREMENTS, COL_TEMPERATURE, r.timestampMs(), Bytes.toBytes(formatMetric(r.temperature())));
-        put.addColumn(CF_MEASUREMENTS, COL_HUMIDITY, r.timestampMs(), Bytes.toBytes(formatMetric(r.humidity())));
+        put.addColumn(CF_MEASUREMENTS, COL_TEMPERATURE, Bytes.toBytes(formatMetric6(r.temperature())));
+        put.addColumn(CF_MEASUREMENTS, COL_HUMIDITY, Bytes.toBytes(formatMetric6(r.humidity())));
+        put.addColumn(CF_MEASUREMENTS, COL_GAS_PPM, Bytes.toBytes(formatGas7(r.gasPpm())));
+        put.addColumn(CF_MEASUREMENTS, COL_SOIL_MOISTURE, Bytes.toBytes(formatMetric6(r.soilMoisture())));
 
-        put.addColumn(CF_META, COL_FIELD_ID, r.timestampMs(), Bytes.toBytes(r.fieldId()));
-        put.addColumn(CF_META, COL_LOCATION, r.timestampMs(), Bytes.toBytes(r.location()));
-        put.addColumn(CF_META, COL_BATTERY, r.timestampMs(), Bytes.toBytes(formatMetric(r.battery())));
+        put.addColumn(CF_META, COL_VENTILATION_STATUS, Bytes.toBytes(r.ventilationStatus()));
+        put.addColumn(CF_META, COL_ANOMALY_FLAG, Bytes.toBytes(String.valueOf(r.anomalyFlag())));
+        put.addColumn(CF_META, COL_ZONE, Bytes.toBytes(r.zone()));
+        put.addColumn(CF_META, COL_SENSOR_DROPOUT, Bytes.toBytes(String.valueOf(r.sensorDropout())));
+        put.addColumn(CF_META, COL_SOURCE, Bytes.toBytes(r.source()));
         return put;
     }
 
-    public static String formatMetric(double value) {
+    /** Formats temperature, humidity, and soil_moisture as {@code %06.2f}. */
+    public static String formatMetric6(double value) {
         return String.format(Locale.US, "%06.2f", Math.max(0.0, value));
+    }
+
+    /** Formats gas_ppm as {@code %07.2f} so values >= 1000.00 sort lexicographically. */
+    public static String formatGas7(double value) {
+        return String.format(Locale.US, "%07.2f", Math.max(0.0, value));
     }
 }

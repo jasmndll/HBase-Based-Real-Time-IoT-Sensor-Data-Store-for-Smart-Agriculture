@@ -2,27 +2,17 @@
 # Phase 2: HBase Schema Definition for Smart Agriculture IoT Sensor Store
 # ==============================================================================
 # Run with: hbase shell hbase/schema.hbase
-#
-# Row Key Design: <2-digit-salt>_<sensorId>_<reversedTimestamp19Digits>
-#   Example: 07_S001_9223370300123456789
-#   - salt = Math.abs(sensorId.hashCode()) % 16 (zero-padded 00..15)
-#   - reversedTimestamp = Long.MAX_VALUE - epochMillis (zero-padded 19 digits)
-#
-# Column Families (kept to 2 per HBase best practices):
-#   - m    : High-frequency measurements (soil_moisture, temperature, humidity)
-#   - meta : Sensor metadata (field_id, location, battery)
-#
-# Compression:
-#   - GZ is used here because it works out-of-the-box on every JVM/Hadoop build.
-#   - In production with native snappy libs verified, 'SNAPPY' is also great
-#     for lower CPU overhead at high ingest rates.
+# Optional TTL override (seconds): HBASE_TTL=2592000 hbase shell hbase/schema.hbase
+# Default TTL is FOREVER (2147483647) so historical CSV replays are not expired.
 # ==============================================================================
+
+ttl_val = ENV['HBASE_TTL'] ? ENV['HBASE_TTL'].to_i : org.apache.hadoop.hbase.HConstants::FOREVER
 
 create 'sensor_readings',
   {
     NAME => 'm',
     VERSIONS => 1,
-    TTL => 2592000,          # 30 days (2,592,000 seconds) auto-expiry
+    TTL => ttl_val,
     COMPRESSION => 'GZ',
     DATA_BLOCK_ENCODING => 'FAST_DIFF',
     BLOOMFILTER => 'ROW'
@@ -30,19 +20,18 @@ create 'sensor_readings',
   {
     NAME => 'meta',
     VERSIONS => 1,
-    TTL => 2592000,
+    TTL => ttl_val,
     COMPRESSION => 'GZ',
     DATA_BLOCK_ENCODING => 'FAST_DIFF',
     BLOOMFILTER => 'ROW'
   },
   SPLITS => ['01_', '02_', '03_', '04_', '05_', '06_', '07_', '08_', '09_', '10_', '11_', '12_', '13_', '14_', '15_']
 
-# Optional secondary table for Phase 7 benchmark comparison (non-salted)
 create 'sensor_readings_unsalted',
   {
     NAME => 'm',
     VERSIONS => 1,
-    TTL => 2592000,
+    TTL => ttl_val,
     COMPRESSION => 'GZ',
     DATA_BLOCK_ENCODING => 'FAST_DIFF',
     BLOOMFILTER => 'ROW'
@@ -50,7 +39,7 @@ create 'sensor_readings_unsalted',
   {
     NAME => 'meta',
     VERSIONS => 1,
-    TTL => 2592000,
+    TTL => ttl_val,
     COMPRESSION => 'GZ',
     DATA_BLOCK_ENCODING => 'FAST_DIFF',
     BLOOMFILTER => 'ROW'

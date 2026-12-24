@@ -21,12 +21,13 @@ public class BenchmarkController {
     }
 
     @PostMapping("/run")
-    @Operation(summary = "Run benchmark suite across row counts and export CSV")
+    @Operation(summary = "Run benchmark suite (truncate + warm-up + N repeats median) and export CSV")
     public List<BenchmarkRow> runBenchmark(
             @RequestParam(required = false) List<Integer> rowCounts,
             @RequestParam(defaultValue = "true") boolean compareUnsalted,
-            @RequestParam(defaultValue = "100") int readSamples
+            @RequestParam(defaultValue = "100") int readSamples,
+            @RequestParam(defaultValue = "5") int repeats
     ) throws IOException {
-        return benchmarkService.runSuite(rowCounts, compareUnsalted, readSamples);
+        return benchmarkService.runSuite(rowCounts, compareUnsalted, readSamples, repeats);
     }
 }
