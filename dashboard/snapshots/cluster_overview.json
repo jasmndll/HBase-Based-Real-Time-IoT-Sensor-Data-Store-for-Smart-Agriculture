@@ -1,0 +1,18 @@
+{
+  "namenode_state": "active",
+  "namenode_host": "namenode:9000",
+  "capacity_total": 1081101176832,
+  "capacity_used": 2430394464,
+  "capacity_remaining": 999513314903,
+  "files_total": 5298,
+  "blocks_total": 5191,
+  "under_replicated_blocks": 30,
+  "missing_blocks": 0,
+  "live_datanodes": 1,
+  "dead_datanodes": 0,
+  "hbase_up": true,
+  "hbase_live_rs": 1,
+  "hbase_rit": 0,
+  "hbase_version": "unknown",
+  "thrift_up": true
+}

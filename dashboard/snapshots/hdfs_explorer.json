@@ -1,0 +1,361 @@
+{
+  "/iot": [
+    {
+      "name": "analytics",
+      "path": "/iot/analytics",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:45:22 UTC"
+    },
+    {
+      "name": "archive",
+      "path": "/iot/archive",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:42:47 UTC"
+    },
+    {
+      "name": "hfiles",
+      "path": "/iot/hfiles",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:43:27 UTC"
+    },
+    {
+      "name": "raw",
+      "path": "/iot/raw",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:37:25 UTC"
+    },
+    {
+      "name": "staging",
+      "path": "/iot/staging",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:18:58 UTC"
+    }
+  ],
+  "/iot/raw": [
+    {
+      "name": "smart_poultry_iot_sensor_data.csv",
+      "path": "/iot/raw/smart_poultry_iot_sensor_data.csv",
+      "type": "FILE",
+      "size_bytes": 2942135,
+      "size_human": "2.81 MB",
+      "block_size_bytes": 67108864,
+      "block_size_human": "64.00 MB",
+      "replication": 1,
+      "block_count": 1,
+      "modified": "2026-12-24 08:42:52 UTC"
+    },
+    {
+      "name": "synthetic_1m_iot_sensor_data.csv",
+      "path": "/iot/raw/synthetic_1m_iot_sensor_data.csv",
+      "type": "FILE",
+      "size_bytes": 63750827,
+      "size_human": "60.80 MB",
+      "block_size_bytes": 67108864,
+      "block_size_human": "64.00 MB",
+      "replication": 1,
+      "block_count": 1,
+      "modified": "2026-12-24 08:42:58 UTC"
+    },
+    {
+      "name": "synthetic_5m_iot_sensor_data.csv",
+      "path": "/iot/raw/synthetic_5m_iot_sensor_data.csv",
+      "type": "FILE",
+      "size_bytes": 318756779,
+      "size_human": "303.99 MB",
+      "block_size_bytes": 67108864,
+      "block_size_human": "64.00 MB",
+      "replication": 1,
+      "block_count": 5,
+      "modified": "2026-12-24 09:37:25 UTC"
+    }
+  ],
+  "/iot/staging": [
+    {
+      "name": "poultry_50k_hbase.tsv",
+      "path": "/iot/staging/poultry_50k_hbase.tsv",
+      "type": "FILE",
+      "size_bytes": 4409789,
+      "size_human": "4.21 MB",
+      "block_size_bytes": 67108864,
+      "block_size_human": "64.00 MB",
+      "replication": 1,
+      "block_count": 1,
+      "modified": "2026-12-24 08:44:37 UTC"
+    },
+    {
+      "name": "poultry_50k_hive",
+      "path": "/iot/staging/poultry_50k_hive",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:44:46 UTC"
+    },
+    {
+      "name": "small_files_5000",
+      "path": "/iot/staging/small_files_5000",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:44:00 UTC"
+    },
+    {
+      "name": "synthetic_1m_hbase.tsv",
+      "path": "/iot/staging/synthetic_1m_hbase.tsv",
+      "type": "FILE",
+      "size_bytes": 96106520,
+      "size_human": "91.65 MB",
+      "block_size_bytes": 67108864,
+      "block_size_human": "64.00 MB",
+      "replication": 1,
+      "block_count": 2,
+      "modified": "2026-12-24 08:44:44 UTC"
+    },
+    {
+      "name": "synthetic_1m_hive",
+      "path": "/iot/staging/synthetic_1m_hive",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:44:55 UTC"
+    },
+    {
+      "name": "synthetic_5m_hbase.tsv",
+      "path": "/iot/staging/synthetic_5m_hbase.tsv",
+      "type": "FILE",
+      "size_bytes": 480531223,
+      "size_human": "458.27 MB",
+      "block_size_bytes": 67108864,
+      "block_size_human": "64.00 MB",
+      "replication": 1,
+      "block_count": 8,
+      "modified": "2026-12-24 09:37:53 UTC"
+    },
+    {
+      "name": "synthetic_5m_hive",
+      "path": "/iot/staging/synthetic_5m_hive",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:38:25 UTC"
+    }
+  ],
+  "/iot/hfiles": [
+    {
+      "name": "poultry_50k",
+      "path": "/iot/hfiles/poultry_50k",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:51:07 UTC"
+    },
+    {
+      "name": "synthetic_1m",
+      "path": "/iot/hfiles/synthetic_1m",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:53:56 UTC"
+    },
+    {
+      "name": "synthetic_5m",
+      "path": "/iot/hfiles/synthetic_5m",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:46:23 UTC"
+    }
+  ],
+  "/iot/analytics": [
+    {
+      "name": "exp4_PARQUET",
+      "path": "/iot/analytics/exp4_PARQUET",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:41:43 UTC"
+    },
+    {
+      "name": "exp4_TEXTFILE",
+      "path": "/iot/analytics/exp4_TEXTFILE",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:39:19 UTC"
+    },
+    {
+      "name": "hive_anomalies_50k",
+      "path": "/iot/analytics/hive_anomalies_50k",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:59:30 UTC"
+    },
+    {
+      "name": "hive_daily_avg_50k",
+      "path": "/iot/analytics/hive_daily_avg_50k",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 08:58:40 UTC"
+    },
+    {
+      "name": "hive_gas_events_50k",
+      "path": "/iot/analytics/hive_gas_events_50k",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:01:11 UTC"
+    },
+    {
+      "name": "hive_vent_off_50k",
+      "path": "/iot/analytics/hive_vent_off_50k",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:00:19 UTC"
+    },
+    {
+      "name": "mr_daily_avg_1m",
+      "path": "/iot/analytics/mr_daily_avg_1m",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:02:06 UTC"
+    },
+    {
+      "name": "mr_daily_avg_50k",
+      "path": "/iot/analytics/mr_daily_avg_50k",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:01:39 UTC"
+    },
+    {
+      "name": "mr_daily_avg_5m",
+      "path": "/iot/analytics/mr_daily_avg_5m",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 09:39:26 UTC"
+    },
+    {
+      "name": "mr_large_1file",
+      "path": "/iot/analytics/mr_large_1file",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:44:59 UTC"
+    },
+    {
+      "name": "mr_small_5000",
+      "path": "/iot/analytics/mr_small_5000",
+      "type": "DIRECTORY",
+      "size_bytes": 0,
+      "size_human": "-",
+      "block_size_bytes": 0,
+      "block_size_human": "-",
+      "replication": 0,
+      "block_count": 0,
+      "modified": "2026-12-24 10:45:22 UTC"
+    }
+  ],
+  "/iot/archive": []
+}

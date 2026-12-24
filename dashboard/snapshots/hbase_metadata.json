@@ -1,0 +1,35 @@
+{
+  "families": {
+    "m": {
+      "name": "b'm:'",
+      "max_versions": "1",
+      "compression": "b'GZ'",
+      "in_memory": "False",
+      "bloom_filter_type": "b'ROW'",
+      "bloom_filter_vector_size": "0",
+      "bloom_filter_nb_hashes": "0",
+      "block_cache_enabled": "True",
+      "time_to_live": "2147483647"
+    },
+    "meta": {
+      "name": "b'meta:'",
+      "max_versions": "1",
+      "compression": "b'GZ'",
+      "in_memory": "False",
+      "bloom_filter_type": "b'ROW'",
+      "bloom_filter_vector_size": "0",
+      "bloom_filter_nb_hashes": "0",
+      "block_cache_enabled": "True",
+      "time_to_live": "2147483647"
+    }
+  },
+  "regions": [
+    {
+      "id": 1798105180147,
+      "name": "sensor_readings,,1798105180147.fa6071f25deafa941220d240ca6a4ff0.",
+      "start_key": "",
+      "end_key": "",
+      "server": "namenode:16020"
+    }
+  ]
+}
