@@ -39,10 +39,11 @@ def main():
 
     rows = load_rows(CSV_PATH)
     salted = [r for r in rows if r["source"] == "synthetic" and r["variant"] == "salted_16_regions"]
+    presplit = [r for r in rows if r["source"] == "synthetic" and r["variant"] == "unsalted_presplit_16"]
     unsalted = [r for r in rows if r["source"] == "synthetic" and r["variant"] == "unsalted_single_region"]
     replay = [r for r in rows if r["source"] == "replay"]
 
-    # 1. Write Throughput: Synthetic Salted vs Unsalted (+ Replay marker) with min/max error bars
+    # 1. Write Throughput: Synthetic Salted vs Unsalted Presplit vs Unsalted Single (+ Replay marker)
     fig, ax = plt.subplots(figsize=(9, 5.5))
     if salted:
         ax.errorbar(
@@ -51,12 +52,19 @@ def main():
             yerr=yerr_minmax(salted, "write_throughput_per_sec", "write_throughput_min", "write_throughput_max"),
             fmt="-o", capsize=4, label=f"Synthetic Salted (16 regions, {salted[0]['sensor_count']} sensors)",
         )
+    if presplit:
+        ax.errorbar(
+            [int(r["row_count"]) for r in presplit],
+            [float(r["write_throughput_per_sec"]) for r in presplit],
+            yerr=yerr_minmax(presplit, "write_throughput_per_sec", "write_throughput_min", "write_throughput_max"),
+            fmt="-.^", capsize=4, label=f"Synthetic Unsalted Presplit (16 regions, {presplit[0]['sensor_count']} sensors)",
+        )
     if unsalted:
         ax.errorbar(
             [int(r["row_count"]) for r in unsalted],
             [float(r["write_throughput_per_sec"]) for r in unsalted],
             yerr=yerr_minmax(unsalted, "write_throughput_per_sec", "write_throughput_min", "write_throughput_max"),
-            fmt="--s", capsize=4, label=f"Synthetic Unsalted ({unsalted[0]['sensor_count']} sensors)",
+            fmt="--s", capsize=4, label=f"Synthetic Unsalted (1 region, {unsalted[0]['sensor_count']} sensors)",
         )
     if replay:
         ax.errorbar(

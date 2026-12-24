@@ -1,0 +1,27 @@
+services:
+  namenode:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: agri-hadoop
+    hostname: namenode
+    environment:
+      - NODE_ROLE=pseudo
+    ports:
+      - "9870:9870"   # HDFS NameNode Web UI
+      - "9000:9000"   # HDFS NameNode RPC
+      - "9864:9864"   # HDFS DataNode Web UI
+      - "8088:8088"   # YARN ResourceManager Web UI
+      - "2181:2181"   # ZooKeeper
+      - "16000:16000" # HBase Master
+      - "16010:16010" # HBase Master Web UI
+      - "16020:16020" # HBase RegionServer
+      - "16030:16030" # HBase RegionServer Web UI
+    volumes:
+      - ./:/workspace
+      - hadoop_namenode:/hadoop/dfs/name
+      - hadoop_datanode:/hadoop/dfs/data
+
+volumes:
+  hadoop_namenode:
+  hadoop_datanode:

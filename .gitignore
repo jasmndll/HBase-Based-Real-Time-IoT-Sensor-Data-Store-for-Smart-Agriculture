@@ -1,7 +1,16 @@
-# Maven
-target/
-*.jar
-*.war
+# HDFS / HBase / Hive local data & logs
+hadoop_data/
+hbase_data/
+zookeeper/
+metastore_db/
+derby.log
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
 
 # IDE / OS
 .idea/
@@ -10,6 +19,8 @@ target/
 .DS_Store
 Thumbs.db
 
-# Runtime logs
-logs/
-*.log
+# Secrets
+.env
+*.pem
+*.key
+*.crt
