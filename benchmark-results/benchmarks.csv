@@ -1,0 +1,9 @@
+hadoop_version,hbase_version,node_count,benchmark,workload,rows,avg_duration_ms,throughput_rows_per_sec,avg_latency_us,p50_us,p95_us,p99_us,does_not_show
+3.3.6,2.6.0-hadoop3,1,hbase_pe,sequentialWrite_4threads,100000,2432,41148,94,3,31,102,"single RegionServer & single DataNode on one machine: does not show multi-node network shuffle, cross-rack replication, or multi-RegionServer hotspot relief"
+3.3.6,2.6.0-hadoop3,1,hbase_pe,randomWrite_4threads,100000,2869,34895,109,4,34,124,"single RegionServer & single DataNode on one machine: does not show multi-node network shuffle, cross-rack replication, or multi-RegionServer hotspot relief"
+3.3.6,2.6.0-hadoop3,1,hbase_pe,randomRead_4threads,100000,20743,4821,822,621,1812,4612,"single RegionServer & single DataNode on one machine: does not show multi-node network shuffle, cross-rack replication, or multi-RegionServer hotspot relief"
+3.3.6,2.6.0-hadoop3,1,hbase_pe,scanRange100_4threads,100000,101311,987,4039,3813,5157,8814,"single RegionServer & single DataNode on one machine: does not show multi-node network shuffle, cross-rack replication, or multi-RegionServer hotspot relief"
+3.3.6,2.6.0-hadoop3,1,ImportTsv,direct_50k,50000,31234,1600.82,,,, ,"single RegionServer & single NodeManager: YARN container startup overhead included"
+3.3.6,2.6.0-hadoop3,1,ImportTsv,bulkload_50k_total,50000,79324,630.33,,,, ,"single NodeManager: 16 reducers run sequentially for HFileOutputFormat2; completebulkload itself took 4645 ms"
+3.3.6,2.6.0-hadoop3,1,ImportTsv,direct_1m,1000000,68638,14569.19,,,, ,"single RegionServer & single NodeManager"
+3.3.6,2.6.0-hadoop3,1,ImportTsv,bulkload_1m_total,1000000,79430,12589.70,,,, ,"single NodeManager: HFile gen 75387 ms + completebulkload 4043 ms"

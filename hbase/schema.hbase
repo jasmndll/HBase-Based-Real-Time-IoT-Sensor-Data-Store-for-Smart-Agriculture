@@ -1,34 +1,29 @@
 # ==============================================================================
-# Phase 2: HBase Schema Definition for Smart Agriculture IoT Sensor Store
+# HBase Schema Definition (Backed by HDFS: hdfs://namenode:9000/hbase)
 # ==============================================================================
+# Row Key: <sensorId>_<19-digit-reversedTimestamp>
+# Families: m (measurements), meta (metadata & flags)
 # Run with: hbase shell hbase/schema.hbase
-# Optional TTL override (seconds): HBASE_TTL=2592000 hbase shell hbase/schema.hbase
-# Default TTL is FOREVER (2147483647) so historical CSV replays are not expired.
 # ==============================================================================
 
 ttl_val = ENV['HBASE_TTL'] ? ENV['HBASE_TTL'].to_i : org.apache.hadoop.hbase.HConstants::FOREVER
 
-# 1. Salted + 16 pre-split regions (00_..15_)
+splits = [
+  'ESP32-S3-ZoneA-0311', 'ESP32-S3-ZoneB-0122', 'ESP32-S3-ZoneB-0442', 'ESP32-S3-ZoneC-0253',
+  'ESP32-S3-ZoneD-0064', 'ESP32-S3-ZoneD-0374', 'ESP32-S3-ZoneE-0185', 'ESP32-S3-ZoneF-0006',
+  'ESP32-S3-ZoneF-0316', 'ESP32-S3-ZoneG-0127', 'ESP32-S3-ZoneG-0447', 'ESP32-S3-ZoneH-0258',
+  'ESP32-S3-ZoneI-0069', 'ESP32-S3-ZoneI-0379', 'ESP32-S3-ZoneJ-0190'
+]
+
 create 'sensor_readings',
   { NAME => 'm', VERSIONS => 1, TTL => ttl_val, COMPRESSION => 'GZ', DATA_BLOCK_ENCODING => 'FAST_DIFF', BLOOMFILTER => 'ROW' },
   { NAME => 'meta', VERSIONS => 1, TTL => ttl_val, COMPRESSION => 'GZ', DATA_BLOCK_ENCODING => 'FAST_DIFF', BLOOMFILTER => 'ROW' },
-  SPLITS => ['01_', '02_', '03_', '04_', '05_', '06_', '07_', '08_', '09_', '10_', '11_', '12_', '13_', '14_', '15_']
+  SPLITS => splits
 
-# 2. Unsalted + 16 pre-split regions on sensor-ID boundaries (isolates pre-splitting from salting)
-create 'sensor_readings_unsalted_presplit',
+create 'sensor_readings_direct',
   { NAME => 'm', VERSIONS => 1, TTL => ttl_val, COMPRESSION => 'GZ', DATA_BLOCK_ENCODING => 'FAST_DIFF', BLOOMFILTER => 'ROW' },
   { NAME => 'meta', VERSIONS => 1, TTL => ttl_val, COMPRESSION => 'GZ', DATA_BLOCK_ENCODING => 'FAST_DIFF', BLOOMFILTER => 'ROW' },
-  SPLITS => [
-    'ESP32-S3-ZoneA-0311', 'ESP32-S3-ZoneB-0122', 'ESP32-S3-ZoneB-0442', 'ESP32-S3-ZoneC-0253',
-    'ESP32-S3-ZoneD-0064', 'ESP32-S3-ZoneD-0374', 'ESP32-S3-ZoneE-0185', 'ESP32-S3-ZoneF-0006',
-    'ESP32-S3-ZoneF-0316', 'ESP32-S3-ZoneG-0127', 'ESP32-S3-ZoneG-0447', 'ESP32-S3-ZoneH-0258',
-    'ESP32-S3-ZoneI-0069', 'ESP32-S3-ZoneI-0379', 'ESP32-S3-ZoneJ-0190'
-  ]
-
-# 3. Unsalted + single initial region (baseline)
-create 'sensor_readings_unsalted',
-  { NAME => 'm', VERSIONS => 1, TTL => ttl_val, COMPRESSION => 'GZ', DATA_BLOCK_ENCODING => 'FAST_DIFF', BLOOMFILTER => 'ROW' },
-  { NAME => 'meta', VERSIONS => 1, TTL => ttl_val, COMPRESSION => 'GZ', DATA_BLOCK_ENCODING => 'FAST_DIFF', BLOOMFILTER => 'ROW' }
+  SPLITS => splits
 
 describe 'sensor_readings'
 list

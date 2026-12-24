@@ -1,3 +1,7 @@
+# Generated large datasets & TSV staging
+data/synthetic_*.csv
+data/*.tsv
+
 # HDFS / HBase / Hive local data & logs
 hadoop_data/
 hbase_data/
