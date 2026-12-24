@@ -8,18 +8,23 @@ from utils.hdfs_client import (
     get_cluster_overview,
     human_bytes,
 )
-from utils.ui import apply_projector_theme, load_snapshot_json, sidebar_data_mode, style_plotly
+from utils.ui import LOGO_PATH, apply_projector_theme, load_snapshot_json, sidebar_data_mode, style_plotly
 
 st.set_page_config(
-    page_title="Smart Agri Hadoop & HBase Monitor",
+    page_title="AgriLake — Hadoop & HBase Monitor",
     layout="wide",
 )
 
 apply_projector_theme()
 mode = sidebar_data_mode()
 
-st.title("Smart Agriculture IoT — Hadoop & HBase Monitor")
-st.caption("Cluster Overview (HDFS 3.3.6 • HBase 2.6.0 • ZooKeeper 3.8.4 • Hive 4.0.1 • MapReduce)")
+h_logo, h_title = st.columns([1, 7], vertical_alignment="center")
+with h_logo:
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), width=170)
+with h_title:
+    st.title("Smart Agriculture IoT — Hadoop & HBase Monitor")
+    st.caption("HDFS 3.3.6 • HBase 2.6.0 • ZooKeeper 3.8.4 • Hive 4.0.1 • MapReduce")
 
 overview = None
 if mode == "Saved snapshot":
@@ -36,13 +41,12 @@ else:
 if overview:
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("NameNode State", str(overview["namenode_state"]).upper())
-    c2.metric("Live DataNodes", f"{overview['live_datanodes']} (Dead: {overview['dead_datanodes']})")
+    c2.metric("Live DataNodes", f"{overview['live_datanodes']}", delta=f"{overview['dead_datanodes']} dead", delta_color="off")
     c3.metric("HBase Master (16010)", "ONLINE" if overview["hbase_up"] else "OFFLINE")
     c4.metric("HBase Thrift (9090)", "ONLINE" if overview["thrift_up"] else "OFFLINE")
 
-    st.divider()
     st.subheader("HDFS Capacity & Blocks")
-    left, right = st.columns([2, 1])
+    left, right = st.columns([2, 1], vertical_alignment="center")
     with left:
         b1, b2 = st.columns(2)
         b1.metric("HDFS Used", human_bytes(overview["capacity_used"]))
@@ -52,29 +56,34 @@ if overview:
         b4.metric(
             "Total Blocks",
             f"{overview['blocks_total']:,}",
-            delta=f"Missing: {overview['missing_blocks']} | Under-repl: {overview['under_replicated_blocks']}",
+            delta=f"{overview['missing_blocks']} missing · {overview['under_replicated_blocks']} under-repl",
             delta_color="off",
         )
     with right:
         used_b = max(0, int(overview["capacity_used"]))
         rem_b = max(0, int(overview["capacity_remaining"]))
         if used_b + rem_b > 0:
+            used_pct = (used_b / (used_b + rem_b)) * 100.0
             fig_cap = go.Figure(
                 data=[
                     go.Pie(
-                        labels=["HDFS Used", "HDFS Remaining"],
+                        labels=[f"Used ({used_pct:.2f}%)", f"Remaining ({100 - used_pct:.2f}%)"],
                         values=[used_b, rem_b],
-                        hole=0.58,
+                        hole=0.62,
                         marker=dict(colors=["#FB923C", "#38BDF8"]),
-                        textinfo="label+percent",
+                        textinfo="none",
                     )
                 ]
             )
             style_plotly(fig_cap, height=270)
-            fig_cap.update_layout(title="HDFS Storage Split", showlegend=False, hovermode="closest")
+            fig_cap.update_layout(
+                title="HDFS Storage Split",
+                margin=dict(l=12, r=12, t=48, b=36),
+                legend=dict(orientation="h", yanchor="top", y=-0.05, xanchor="center", x=0.5),
+                hovermode="closest",
+            )
             st.plotly_chart(fig_cap, use_container_width=True)
 
-st.divider()
 st.subheader("Web UIs & Architecture")
 u1, u2 = st.columns(2)
 u1.markdown(f"- **HDFS NameNode Web UI:** [{NAMENODE_HTTP}]({NAMENODE_HTTP})")

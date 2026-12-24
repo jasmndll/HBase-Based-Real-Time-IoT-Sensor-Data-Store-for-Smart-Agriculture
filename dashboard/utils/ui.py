@@ -3,6 +3,7 @@ from pathlib import Path
 import streamlit as st
 
 SNAPSHOT_DIR = Path(__file__).resolve().parent.parent / "snapshots"
+LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "logo.svg"
 
 CHART_PALETTE = [
     "#38BDF8",  # sky blue
@@ -20,9 +21,9 @@ def style_plotly(fig, height: int = 380):
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=24, r=24, t=52, b=28),
+        margin=dict(l=20, r=20, t=56, b=28),
         font=dict(size=14),
-        title_font=dict(size=18),
+        title_font=dict(size=17),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         hovermode="x unified",
     )
@@ -33,29 +34,37 @@ def style_plotly(fig, height: int = 380):
 
 def apply_projector_theme() -> None:
     """Minimal, attractive, high-contrast styling using local system fonts only (no external CDNs)."""
+    if LOGO_PATH.exists():
+        st.logo(str(LOGO_PATH), size="large")
+
     st.markdown(
         """
         <style>
         html, body, [class*="css"] {
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-            font-size: 17px;
+            font-size: 16px;
         }
-        h1 { font-size: 2.1rem !important; font-weight: 700 !important; letter-spacing: -0.02em; }
-        h2 { font-size: 1.5rem !important; font-weight: 600 !important; }
-        h3 { font-size: 1.2rem !important; font-weight: 600 !important; }
+        .block-container {
+            padding-top: 1.6rem !important;
+            padding-bottom: 2rem !important;
+        }
+        h1 { font-size: 1.95rem !important; font-weight: 700 !important; letter-spacing: -0.02em; margin-bottom: 0.2rem !important; }
+        h2 { font-size: 1.35rem !important; font-weight: 600 !important; margin-top: 0.6rem !important; }
+        h3 { font-size: 1.15rem !important; font-weight: 600 !important; }
         [data-testid="stMetric"] {
-            background: rgba(148, 163, 184, 0.08);
-            border: 1px solid rgba(148, 163, 184, 0.22);
+            background: rgba(148, 163, 184, 0.07);
+            border: 1px solid rgba(148, 163, 184, 0.20);
             border-top: 3px solid #38BDF8;
             border-radius: 12px;
-            padding: 14px 16px;
+            padding: 12px 14px;
         }
         [data-testid="stMetricValue"] {
-            font-size: 1.85rem !important;
+            font-size: 1.55rem !important;
             font-weight: 700 !important;
+            line-height: 1.2 !important;
         }
         [data-testid="stMetricLabel"] {
-            font-size: 1.0rem !important;
+            font-size: 0.95rem !important;
             font-weight: 600 !important;
             opacity: 0.85;
         }
@@ -64,27 +73,27 @@ def apply_projector_theme() -> None:
             color: #664D03;
             border: 2px solid #FFCA2C;
             border-radius: 10px;
-            padding: 12px 16px;
+            padding: 10px 14px;
             font-weight: 700;
-            font-size: 1.05rem;
-            margin-bottom: 16px;
+            font-size: 1.0rem;
+            margin-bottom: 14px;
         }
         .arch-box {
             border-radius: 12px;
-            padding: 14px 14px 16px 14px;
-            background: rgba(148, 163, 184, 0.08);
-            border: 1px solid rgba(148, 163, 184, 0.22);
+            padding: 14px;
+            background: rgba(148, 163, 184, 0.07);
+            border: 1px solid rgba(148, 163, 184, 0.20);
             text-align: left;
-            min-height: 118px;
+            min-height: 112px;
         }
         .arch-title {
             font-weight: 700;
-            font-size: 1.0rem;
+            font-size: 0.96rem;
             margin-bottom: 6px;
         }
         .arch-desc {
-            font-size: 0.88rem;
-            opacity: 0.88;
+            font-size: 0.84rem;
+            opacity: 0.86;
             line-height: 1.35;
         }
         </style>
