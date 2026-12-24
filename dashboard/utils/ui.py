@@ -1,4 +1,5 @@
 import json
+import socket
 from pathlib import Path
 import streamlit as st
 
@@ -102,17 +103,30 @@ def apply_projector_theme() -> None:
     )
 
 
+def _local_cluster_reachable() -> bool:
+    try:
+        with socket.create_connection(("localhost", 9870), timeout=0.25):
+            return True
+    except OSError:
+        return False
+
+
 def sidebar_data_mode() -> str:
     """Renders the Live cluster / Saved snapshot toggle and shows the snapshot banner when active."""
+    if "global_data_mode" not in st.session_state:
+        has_snap = (SNAPSHOT_DIR / "cluster_overview.json").exists()
+        st.session_state["global_data_mode"] = (
+            "Live cluster" if _local_cluster_reachable() or not has_snap else "Saved snapshot"
+        )
+
     with st.sidebar:
         st.header("Data Source Mode")
         mode = st.radio(
             "Select source",
             options=["Live cluster", "Saved snapshot"],
-            index=0,
             key="global_data_mode",
         )
-        st.caption("Switch to **Saved snapshot** for offline/demo-day safety.")
+        st.caption("Auto-selects **Saved snapshot** when a local cluster isn't reachable (e.g. Streamlit Cloud).")
 
     if mode == "Saved snapshot":
         st.markdown(
