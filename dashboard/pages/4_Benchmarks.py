@@ -10,7 +10,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.ui import apply_projector_theme, load_snapshot_json, sidebar_data_mode
+from utils.ui import CHART_PALETTE, apply_projector_theme, load_snapshot_json, sidebar_data_mode, style_plotly
 
 
 st.set_page_config(page_title="Benchmarks", page_icon="⚡", layout="wide")
@@ -86,9 +86,11 @@ else:
         y="throughput_rows_per_sec",
         color="benchmark",
         text_auto=".0f",
+        color_discrete_sequence=CHART_PALETTE,
         title="Measured Throughput (rows/sec)",
     )
-    fig_tp.update_layout(yaxis_title="Rows / sec", yaxis_rangemode="tozero", height=420)
+    style_plotly(fig_tp, height=420)
+    fig_tp.update_layout(yaxis_title="Rows / sec", yaxis_rangemode="tozero")
 
 st.plotly_chart(fig_tp, use_container_width=True)
 st.caption(
@@ -110,22 +112,26 @@ else:
             imp_df,
             x="workload",
             y="avg_duration_ms",
-            color="rows",
+            color="workload",
             text_auto=".0f",
+            color_discrete_sequence=CHART_PALETTE,
             title="ImportTsv Total Duration (ms, lower is faster)",
         )
-        fig_dur.update_layout(yaxis_rangemode="tozero", height=360)
+        style_plotly(fig_dur, height=360)
+        fig_dur.update_layout(yaxis_rangemode="tozero", showlegend=False)
         st.plotly_chart(fig_dur, use_container_width=True)
     with c2:
         fig_imp_tp = px.bar(
             imp_df,
             x="workload",
             y="throughput_rows_per_sec",
-            color="rows",
+            color="workload",
             text_auto=".1f",
+            color_discrete_sequence=CHART_PALETTE,
             title="ImportTsv Throughput (rows/sec, higher is faster)",
         )
-        fig_imp_tp.update_layout(yaxis_rangemode="tozero", height=360)
+        style_plotly(fig_imp_tp, height=360)
+        fig_imp_tp.update_layout(yaxis_rangemode="tozero", showlegend=False)
         st.plotly_chart(fig_imp_tp, use_container_width=True)
     st.caption(
         "What this chart does NOT show: HFile bulk load showed NO advantage over direct ImportTsv at 50k and 1M rows "
@@ -150,9 +156,11 @@ else:
         y="Latency (µs)",
         color="Percentile",
         barmode="group",
+        color_discrete_sequence=["#34D399", "#FACC15", "#F472B6"],
         title="HBase PerformanceEvaluation Latency (µs)",
     )
-    fig_lat.update_layout(yaxis_rangemode="tozero", height=380)
+    style_plotly(fig_lat, height=380)
+    fig_lat.update_layout(yaxis_rangemode="tozero")
     st.plotly_chart(fig_lat, use_container_width=True)
     st.caption(
         "What this chart does NOT show: `hbase pe` benchmarks HBase's built-in `TestTable` on a single RegionServer "

@@ -10,7 +10,7 @@ import plotly.express as px
 import streamlit as st
 
 from utils.hdfs_client import ServiceUnavailableError, list_hdfs_dir, read_hdfs_text
-from utils.ui import apply_projector_theme, load_snapshot_json, sidebar_data_mode
+from utils.ui import CHART_PALETTE, apply_projector_theme, load_snapshot_json, sidebar_data_mode, style_plotly
 
 
 st.set_page_config(page_title="Batch Analytics", page_icon="📊", layout="wide")
@@ -119,9 +119,11 @@ else:
             y="avg_temp_c",
             color="sensor_id",
             markers=True,
+            color_discrete_sequence=CHART_PALETTE,
             title="Daily Avg Temperature (°C)",
         )
-        fig_t.update_layout(height=360, legend_title_text="Sensor")
+        style_plotly(fig_t, height=360)
+        fig_t.update_layout(legend_title_text="Sensor")
         st.plotly_chart(fig_t, use_container_width=True)
     with c2:
         fig_g = px.line(
@@ -130,9 +132,11 @@ else:
             y="avg_gas_ppm",
             color="sensor_id",
             markers=True,
+            color_discrete_sequence=CHART_PALETTE[2:] + CHART_PALETTE[:2],
             title="Daily Avg Gas (ppm)",
         )
-        fig_g.update_layout(height=360, legend_title_text="Sensor")
+        style_plotly(fig_g, height=360)
+        fig_g.update_layout(legend_title_text="Sensor")
         st.plotly_chart(fig_g, use_container_width=True)
 
     with st.expander("Daily Averages Table (Hive vs MapReduce Streaming)", expanded=False):
@@ -170,9 +174,10 @@ with col_a:
             y="Count",
             color="Metric",
             barmode="group",
+            color_discrete_sequence=["#EF4444", "#FACC15"],
             title="Anomaly Flags vs Sensor Dropouts per Sensor",
         )
-        fig_a.update_layout(height=360)
+        style_plotly(fig_a, height=360)
         st.plotly_chart(fig_a, use_container_width=True)
         st.dataframe(a_plot, use_container_width=True, hide_index=True)
 

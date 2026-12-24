@@ -14,7 +14,7 @@ import streamlit as st
 
 from utils.hbase_client import MAX_LONG, THRIFT_HOST, THRIFT_PORT, THRIFT_TIMEOUT_MS
 from utils.hdfs_client import ServiceUnavailableError
-from utils.ui import apply_projector_theme, sidebar_data_mode
+from utils.ui import apply_projector_theme, sidebar_data_mode, style_plotly
 
 
 DEMO_TABLE = "sensor_readings_demo"
@@ -165,8 +165,16 @@ if run_clicked:
     m4.metric("p99 Write Latency", f"{p99:.2f} ms")
 
     lat_df = pd.DataFrame({"Write #": list(range(1, len(latencies_ms) + 1)), "Latency (ms)": latencies_ms})
-    fig = px.line(lat_df, x="Write #", y="Latency (ms)", title="Per-Write Latency (ms) via HBase Thrift")
-    fig.update_layout(height=360, yaxis_rangemode="tozero")
+    fig = px.area(
+        lat_df,
+        x="Write #",
+        y="Latency (ms)",
+        color_discrete_sequence=["#34D399"],
+        title="Per-Write Latency (ms) via HBase Thrift",
+    )
+    fig.add_hline(y=p95, line_dash="dash", line_color="#FB923C", annotation_text=f"p95 = {p95:.2f} ms")
+    style_plotly(fig, height=360)
+    fig.update_layout(yaxis_rangemode="tozero")
     st.plotly_chart(fig, use_container_width=True)
     st.caption(
         "Note: `soil_moisture` values written here are simulated. Measured latency reflects single-node Docker "

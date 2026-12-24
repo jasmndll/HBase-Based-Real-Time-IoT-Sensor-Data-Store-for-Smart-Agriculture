@@ -12,7 +12,7 @@ from utils.hbase_client import (
     scan_sensor_range,
 )
 from utils.hdfs_client import ServiceUnavailableError
-from utils.ui import apply_projector_theme, load_snapshot_json, sidebar_data_mode
+from utils.ui import apply_projector_theme, load_snapshot_json, sidebar_data_mode, style_plotly
 
 st.set_page_config(page_title="HBase Explorer", layout="wide")
 apply_projector_theme()
@@ -96,9 +96,27 @@ if range_rows:
     hum_line = df["humidity"].where(~df["sensor_dropout"], None)
 
     fig = make_subplots(specs=[[{"secondary_y": True}]])
-    fig.add_trace(go.Scatter(x=df["ts"], y=temp_line, name="Temperature (°C)", mode="lines", line=dict(color="#1f77b4", width=2)), secondary_y=False)
-    fig.add_trace(go.Scatter(x=df["ts"], y=hum_line, name="Humidity (%)", mode="lines", line=dict(color="#2ca02c", width=2)), secondary_y=False)
-    fig.add_trace(go.Scatter(x=df["ts"], y=df["gas_ppm"], name="MQ2 Gas (ppm)", mode="lines", line=dict(color="#ff7f0e", width=1.5)), secondary_y=True)
+    fig.add_trace(
+        go.Scatter(
+            x=df["ts"], y=temp_line, name="Temperature (°C)", mode="lines",
+            line=dict(color="#FB923C", width=2.5), fill="tozeroy", fillcolor="rgba(251, 146, 60, 0.10)",
+        ),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=df["ts"], y=hum_line, name="Humidity (%)", mode="lines",
+            line=dict(color="#38BDF8", width=2.5), fill="tozeroy", fillcolor="rgba(56, 189, 248, 0.10)",
+        ),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=df["ts"], y=df["gas_ppm"], name="MQ2 Gas (ppm)", mode="lines",
+            line=dict(color="#A78BFA", width=2),
+        ),
+        secondary_y=True,
+    )
 
     drop_df = df[df["sensor_dropout"]]
     if not drop_df.empty:
@@ -108,7 +126,7 @@ if range_rows:
                 y=drop_df["temperature"],
                 name="Sensor Dropout (excluded from lines)",
                 mode="markers",
-                marker=dict(color="grey", size=10, symbol="x"),
+                marker=dict(color="#94A3B8", size=10, symbol="x"),
             ),
             secondary_y=False,
         )
@@ -121,12 +139,13 @@ if range_rows:
                 y=anom_df["gas_ppm"],
                 name="Anomaly (anomaly_flag=1)",
                 mode="markers",
-                marker=dict(color="red", size=9, symbol="diamond"),
+                marker=dict(color="#EF4444", size=9, symbol="diamond"),
             ),
             secondary_y=True,
         )
 
-    fig.update_layout(height=450, title=f"Sensor Telemetry: {chosen_sensor} (soil_moisture is simulated)")
+    style_plotly(fig, height=450)
+    fig.update_layout(title=f"Sensor Telemetry: {chosen_sensor} (soil_moisture is simulated)")
     fig.update_yaxes(title_text="Temp (°C) / Humidity (%)", secondary_y=False)
     fig.update_yaxes(title_text="Gas (ppm)", secondary_y=True)
     st.plotly_chart(fig, use_container_width=True)
