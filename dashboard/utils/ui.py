@@ -16,16 +16,23 @@ CHART_PALETTE = [
 ]
 
 
-def style_plotly(fig, height: int = 380):
+def style_plotly(fig, height: int = 390):
     """Apply clean, colourful, transparent styling to any Plotly figure."""
     fig.update_layout(
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=20, r=20, t=56, b=28),
+        margin=dict(l=20, r=20, t=56, b=76),
         font=dict(size=14),
-        title_font=dict(size=17),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        title=dict(font=dict(size=17), x=0.0, xanchor="left", y=0.97, yanchor="top"),
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.24,
+            xanchor="center",
+            x=0.5,
+            title_text="",
+        ),
         hovermode="x unified",
     )
     fig.update_xaxes(showgrid=False, zeroline=False)
