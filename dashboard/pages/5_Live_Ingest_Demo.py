@@ -14,7 +14,7 @@ import streamlit as st
 
 from utils.hbase_client import MAX_LONG, THRIFT_HOST, THRIFT_PORT, THRIFT_TIMEOUT_MS
 from utils.hdfs_client import ServiceUnavailableError
-from utils.ui import apply_projector_theme, sidebar_data_mode, style_plotly
+from utils.ui import apply_projector_theme, load_snapshot_json, sidebar_data_mode, style_plotly
 
 
 DEMO_TABLE = "sensor_readings_demo"
@@ -31,7 +31,31 @@ st.caption(
 )
 
 if mode == "Saved snapshot":
-    st.info("Snapshot mode is active. Switch sidebar to **Live cluster** to run live writes against HBase Thrift.")
+    snap = load_snapshot_json("live_ingest_demo.json")
+    st.info("Snapshot mode is active. Switch sidebar to **Live cluster** to run new live writes against HBase Thrift.")
+    if snap and snap.get("latencies_ms"):
+        lats = snap["latencies_ms"]
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Captured Writes", f"{len(lats):,}")
+        m2.metric("p50 Write Latency", f"{snap.get('p50_ms', 0):.2f} ms")
+        m3.metric("p95 Write Latency", f"{snap.get('p95_ms', 0):.2f} ms")
+        m4.metric("p99 Write Latency", f"{snap.get('p99_ms', 0):.2f} ms")
+
+        lat_df = pd.DataFrame({"Write #": list(range(1, len(lats) + 1)), "Latency (ms)": lats})
+        fig = px.area(
+            lat_df,
+            x="Write #",
+            y="Latency (ms)",
+            color_discrete_sequence=["#34D399"],
+            title="Saved Per-Write Latency (ms) via HBase Thrift (`sensor_readings_demo`)",
+        )
+        p95_val = float(snap.get("p95_ms", 0))
+        fig.add_hline(y=p95_val, line_dash="dash", line_color="#FB923C", annotation_text=f"p95 = {p95_val:.2f} ms")
+        style_plotly(fig, height=360)
+        fig.update_layout(yaxis_rangemode="tozero")
+        st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.warning("No saved Live Ingest snapshot (`dashboard/snapshots/live_ingest_demo.json`) found.")
     st.stop()
 
 

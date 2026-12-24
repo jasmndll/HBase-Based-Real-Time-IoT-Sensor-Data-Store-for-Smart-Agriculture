@@ -106,6 +106,59 @@ def save_live_snapshots() -> None:
         scan_filtered("SingleColumnValueFilter('m','gas_ppm',>,'binary:0250.00')", 0, 9223372036854775807, limit=150),
     )
 
+    # Capture real Thrift write latencies on separate sensor_readings_demo table
+    import hashlib
+    import time
+    from datetime import datetime, timezone
+    import happybase
+    from utils.hbase_client import MAX_LONG, THRIFT_HOST, THRIFT_PORT, THRIFT_TIMEOUT_MS
+
+    conn = happybase.Connection(host=THRIFT_HOST, port=THRIFT_PORT, timeout=THRIFT_TIMEOUT_MS)
+    conn.open()
+    try:
+        demo_table = "sensor_readings_demo"
+        existing = {t.decode("utf-8", errors="replace") for t in conn.tables()}
+        if demo_table not in existing:
+            conn.create_table(demo_table, {"m": {"max_versions": 1}, "meta": {"max_versions": 1}})
+        tbl = conn.table(demo_table)
+        sensors = ["ESP32-S3-ZoneA", "ESP32-S3-ZoneB", "ESP32-S3-ZoneC"]
+        base_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+        latencies_ms: List[float] = []
+        for i in range(200):
+            sid = sensors[i % len(sensors)]
+            ts_ms = base_ms + i * 1000
+            rev = MAX_LONG - ts_ms
+            rk = f"{sid}_{rev:019d}".encode("utf-8")
+            digest = hashlib.sha256(f"{sid}:{ts_ms}".encode("utf-8")).hexdigest()
+            soil_sim = 30.0 + (int(digest[:8], 16) % 2500) / 100.0
+            gas_ppm = 120.0 + (i % 35) * 4.5
+            payload = {
+                b"m:temperature": f"{25.0 + (i % 15) * 0.3:06.2f}".encode("utf-8"),
+                b"m:humidity": f"{55.0 + (i % 20) * 0.4:06.2f}".encode("utf-8"),
+                b"m:gas_ppm": f"{gas_ppm:07.2f}".encode("utf-8"),
+                b"m:soil_moisture": f"{soil_sim:06.2f}".encode("utf-8"),
+                b"meta:ventilation_status": b"ON" if i % 5 != 0 else b"OFF",
+                b"meta:anomaly_flag": b"1" if gas_ppm > 250.0 else b"0",
+                b"meta:sensor_dropout": b"0",
+                b"meta:zone": sid.split("-")[-1].encode("utf-8"),
+                b"meta:source": b"live_demo_simulated",
+            }
+            t0 = time.perf_counter()
+            tbl.put(rk, payload)
+            latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+        s_lat = sorted(latencies_ms)
+        _write_json(
+            "live_ingest_demo.json",
+            {
+                "latencies_ms": [round(x, 3) for x in latencies_ms],
+                "p50_ms": round(s_lat[int(round(0.50 * (len(s_lat) - 1)))], 3),
+                "p95_ms": round(s_lat[int(round(0.95 * (len(s_lat) - 1)))], 3),
+                "p99_ms": round(s_lat[int(round(0.99 * (len(s_lat) - 1)))], 3),
+            },
+        )
+    finally:
+        conn.close()
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Save dashboard snapshots from live Hadoop/HBase services.")

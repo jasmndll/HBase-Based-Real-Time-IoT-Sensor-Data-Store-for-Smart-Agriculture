@@ -45,7 +45,7 @@ def apply_projector_theme() -> None:
             font-size: 16px;
         }
         .block-container {
-            padding-top: 1.6rem !important;
+            padding-top: 3.2rem !important;
             padding-bottom: 2rem !important;
         }
         h1 { font-size: 1.95rem !important; font-weight: 700 !important; letter-spacing: -0.02em; margin-bottom: 0.2rem !important; }
