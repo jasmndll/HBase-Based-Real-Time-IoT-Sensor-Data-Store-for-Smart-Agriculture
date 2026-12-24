@@ -17,6 +17,7 @@ services:
       - "16010:16010" # HBase Master Web UI
       - "16020:16020" # HBase RegionServer
       - "16030:16030" # HBase RegionServer Web UI
+      - "9090:9090"   # HBase Thrift Server (happybase)
     volumes:
       - ./:/workspace
       - hadoop_namenode:/hadoop/dfs/name

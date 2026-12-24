@@ -45,7 +45,18 @@
    ```bash
    docker exec agri-hadoop hdfs dfs -cat /iot/analytics/mr_daily_avg_1m/part-* | head -n 5
    ```
-3. **Show measured `hbase pe` & `ImportTsv` benchmark results:**
+3. **Show real-time Python (`happybase` -> Thrift) latency & measured `hbase pe` benchmarks:**
    ```bash
+   docker exec agri-hadoop python3 /workspace/scripts/thrift_benchmark.py --ops 1000
    cat benchmark-results/benchmarks.csv
    ```
+
+---
+
+## Streamlit Dashboard 5-Minute Walkthrough (`streamlit run dashboard/app.py`)
+1. **Cluster Overview (`0:00 – 0:45`):** Show NameNode/DataNode/HBase/Thrift status cards, HDFS capacity, block count, links to `9870`/`16010`, and the Hadoop architecture diagram.
+2. **HDFS Explorer (`0:45 – 1:30`):** Browse `/iot/raw`, `/iot/staging`, `/iot/analytics` to show file sizes, 64 MB block sizes, replication, and block counts.
+3. **HBase Explorer (`1:30 – 2:30`):** Show `sensor_readings` column families/regions, latest reading per sensor, time-range scan chart (dropouts excluded from lines and marked grey; anomalies marked red), and `anomaly_flag=1` / `gas_ppm > threshold` filters.
+4. **Batch Analytics (`2:30 – 3:15`):** Show `/iot/analytics` Hive daily averages, anomaly vs dropout counts, ventilation-OFF duration, and gas events with the sensor selector.
+5. **Benchmarks (`3:15 – 4:00`):** Show `hbase pe` throughput/latency and `ImportTsv` direct vs HFile bulk load charts, pointing out the single-node and `TestTable` caveats beneath each chart.
+6. **Live Ingest Demo (`4:00 – 5:00`):** Insert `200` readings one-by-one into `sensor_readings_demo`, show growing row count and `p50`/`p95`/`p99` Thrift write latency, then click **Reset demo table**. (If Docker is unavailable, toggle **Saved snapshot** in the sidebar.)

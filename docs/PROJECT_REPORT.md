@@ -41,21 +41,41 @@ flowchart LR
 ## 5. Measured Results
 
 ### A. HBase Ingestion (`ImportTsv` Direct vs. HFile + `completebulkload`)
-| Dataset | Mode | Measured Time | Notes |
+| Dataset | Mode | Measured Time | Job Counters / Notes |
 | :--- | :--- | :---: | :--- |
 | `50,000` rows | `ImportTsv` Direct | `31,234 ms` | MapReduce `TableOutputFormat` Puts via RegionServer WAL/MemStore |
-| `50,000` rows | HFile Gen + `completebulkload` | `74,679 ms` + `4,645 ms` = `79,324 ms` | 16 sequential reduce tasks on 1 NodeManager dominate at 50k |
+| `50,000` rows | HFile Gen + `completebulkload` | `74,679 ms` + `4,645 ms` = `79,324 ms` | **No advantage at 50k** |
 | `1,000,000` rows | `ImportTsv` Direct | `68,638 ms` | `14,569.19 rows/sec` |
-| `1,000,000` rows | HFile Gen + `completebulkload` | `75,387 ms` + `4,043 ms` = `79,430 ms` | `completebulkload` itself takes `4,043 ms`, bypassing WAL/MemStore |
+| `1,000,000` rows | HFile Gen + `completebulkload` | `75,387 ms` + `4,043 ms` = `79,430 ms` | **No advantage at 1M** |
+| `5,000,000` rows | `ImportTsv` Direct | `204,791 ms` | `Launched map tasks=9`, `Map input/output=5,000,000`, `HDFS read=480,560,855 B` |
+| `5,000,000` rows | HFile Gen + `completebulkload` | `194,541 ms` + `5,342 ms` = `199,883 ms` | `Launched map tasks=8`, `Reduce tasks=1`, `Reduce output=45,000,000` KeyValues, `HDFS written=121,619,150 B` |
 
-### B. Batch Analytics (Hive 4.0.1 & Python Hadoop Streaming)
+*(Summary: Bulk load showed **no advantage at 50k and 1M**, and edged out direct mode by `4,908 ms` (~2.4%) at 5M rows.)*
+
+### B. HDFS Parallelism, Hive Formats, Small Files & Fault Tolerance
+- **Multi-Block HDFS Parallelism (5M Streaming):** `585,321,502 B` TSV split into `9` HDFS blocks (64 MB block size) -> Hadoop Streaming launched `9` map tasks (`Map input=5,000,000`, `Map output=4,920,282`, `Reduce output=434,312`) in `51,564 ms` (vs. single-block `20,508 ms` at 50k and `23,147 ms` at 1M).
+- **Hive Format Comparison (1M rows, daily-average query):**
+  - `TEXTFILE` (`/iot/staging/synthetic_1m_hive`): `111.6 MB`, query time `149,906 ms`
+  - `PARQUET` (`/user/hive/warehouse/iot_1m_parquet`): `38.1 MB` (2.93× smaller), query time `144,130 ms`
+  - `ORC`: Failed in Hive `4.0.1` + Hadoop `3.3.6` MR `YarnChild` with `NoSuchMethodError: com.google.protobuf.Internal.checkNotNull`.
+- **Simulated 3-DataNode Fault Tolerance (`docker-compose.3dn.yml`, replication=3):**
+  - Healthy: `Live datanodes (3)`, `Live_repl=3`
+  - 45s after stopping `sim-datanode3`: `Live datanodes (2)`, `Dead datanodes (1)`, `Under replicated blocks: 1 (100.0 %)`, `Target Replicas is 3 but found 2 live replica(s)`
+  - 15s after restarting `sim-datanode3`: `Live datanodes (3)`, `Under replicated blocks: 0`, `Live_repl=3`, `Status: HEALTHY`
+
+### C. Batch Analytics (Hive 4.0.1 & Python Hadoop Streaming)
 - **Hive 4.0.1 (`hive/analytics.hql`, 4 queries on 50k):** `213,632 ms` total. Verified exact totals: `2,500` anomalies (`822` dropouts), `10,611` ventilation-OFF readings (`ZoneA`: `294.17 hr`, `ZoneB`: `296.17 hr`, `ZoneC`: `293.92 hr`), and `gas_ppm > 250` events (`ZoneA`: `276`, `ZoneB`: `303`, `ZoneC`: `265`).
 - **Hadoop Streaming (Python) Daily Averages (excluding dropouts):**
   - `50k`: `20,508 ms` (`Map input = 50,000`, `Map output = 49,178`, `Reduce output = 522`, `HDFS read = 5,462,161 B`)
   - `1M`: `23,147 ms` (`Map input = 1,000,000`, `Map output = 983,916`, `Reduce output = 87,000`, `HDFS read = 117,068,480 B`)
 
-### C. HBase `PerformanceEvaluation` (`hbase pe --nomapred --rows=25000 <cmd> 4`, 100k ops)
-*(Measured on Hadoop `3.3.6` + HBase `2.6.0-hadoop3`, `1` node)*
+### D. Real-Time Client-Side Latency on My Schema (HBase Thrift + Python `happybase`, 1,000 ops each)
+- `single_put`: `p50 = 17.944 ms`, `p95 = 50.265 ms`, `p99 = 71.467 ms` (`min = 3.783 ms`, `max = 4472.455 ms`)
+- `point_get`: `p50 = 5.565 ms`, `p95 = 21.732 ms`, `p99 = 35.143 ms` (`min = 1.787 ms`, `max = 230.792 ms`)
+- `range_scan_10`: `p50 = 13.087 ms`, `p95 = 38.585 ms`, `p99 = 61.104 ms` (`min = 3.823 ms`, `max = 197.766 ms`)
+
+### E. HBase `PerformanceEvaluation` (`hbase pe --nomapred --rows=25000 <cmd> 4`, 100k ops)
+*(Note: `hbase pe` uses its own internal `TestTable`, not `sensor_readings`, on Hadoop `3.3.6` + HBase `2.6.0-hadoop3`, `1` node.)*
 
 | Workload | Avg Duration | Throughput | Avg Latency | TestClient-0 p50 / p95 / p99 |
 | :--- | :---: | :---: | :---: | :---: |
@@ -67,7 +87,8 @@ flowchart LR
 ---
 
 ## 6. Limitations
-1. **Single-Machine Docker Environment:** All daemons (`NameNode`, `DataNode`, `ResourceManager`, `NodeManager`, `HMaster`, `HRegionServer`, `HQuorumPeer`) run in a single container (`dfs.replication = 1`), so benchmarks do not capture multi-node network shuffle, cross-rack replication, or multi-RegionServer hotspot relief.
-2. **Simulated Cluster & Scale Data:** The `1,000,000`-row dataset is synthetically generated (`scripts/generate_synthetic_csv.py`).
+1. **Single-Machine Docker Environment & Simulated Replication:** All daemons run on one physical machine; the 3-DataNode replication=3 fault-tolerance test (`docker-compose.3dn.yml`) is a **simulated cluster** on one host, so benchmarks do not capture multi-node network shuffle, cross-rack replication, or multi-RegionServer hotspot relief.
+2. **Bulk Load & `hbase pe` Scope:** `ImportTsv` bulk load showed **no advantage at 50k and 1M** rows; `hbase pe` benchmarks run against HBase's own `TestTable` rather than `sensor_readings`.
+3. **Simulated 1M & 5M Scale Data:** Both the `1,000,000`-row and `5,000,000`-row datasets are synthetically generated (`scripts/generate_synthetic_csv.py`).
 3. **Synthetic Origin of Poultry Dataset:** `smart_poultry_iot_sensor_data.csv` exhibits uniform synthetic statistical distributions and contains only 3 distinct sensor IDs.
 4. **Simulated `soil_moisture` Column:** Because the poultry CSV has no soil moisture sensor, `m:soil_moisture` is deterministically simulated in Python (`scripts/preprocess_iot.py`) and flagged via `source`.

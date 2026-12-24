@@ -77,15 +77,68 @@ docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/phase4_hbase_lo
 ```
 - **HBase Master Web UI:** `http://localhost:16010`
 
-### 5. Run Hive & Hadoop Streaming Batch Analytics
+### 5. Real-Time Path (HBase Thrift + Python `happybase`)
+```bash
+docker exec agri-hadoop bash -c "
+  pip3 install -q happybase
+  hbase-daemon.sh start thrift
+  sleep 15
+  python3 /workspace/scripts/thrift_benchmark.py --ops 1000
+"
+```
+
+### 6. Run Hive & Hadoop Streaming Batch Analytics
 ```bash
 docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/phase5_analytics.sh | bash"
 ```
 
-### 6. Run `hbase pe` Benchmarks
+### 7. Additional Experiments (Multi-Block 5M, Small Files, Hive Parquet, 3-DataNode Replication)
+- **5M Multi-Block Streaming & 5M Bulk Load:**
+  ```bash
+  docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/exp1_6_parallel_and_bulk5m.sh | bash"
+  ```
+- **Small Files (4,999 files vs. 1 file):**
+  ```bash
+  docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/exp3_small_files.sh | bash"
+  ```
+- **Hive Format Comparison (`TEXTFILE` vs. `PARQUET`):**
+  ```bash
+  docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/exp4_hive_formats.sh | bash"
+  ```
+- **Simulated 3-DataNode Replication (`dfs.replication=3`):**
+  ```bash
+  docker compose -p sim3dn -f docker-compose.3dn.yml up -d
+  ```
+
+### 8. Run `hbase pe` Benchmarks
 ```bash
 docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/phase6_benchmarks.sh | bash"
 ```
 Measured results are saved in [benchmark-results/benchmarks.csv](file:///c:/Users/avika/OneDrive/Desktop/Hadoop%20project%20End%20term/benchmark-results/benchmarks.csv).
 
 See [DEMO.md](file:///c:/Users/avika/OneDrive/Desktop/Hadoop%20project%20End%20term/DEMO.md) for a 5-minute presentation walkthrough.
+
+### 9. Run the Streamlit Dashboard
+1. Install dashboard dependencies on your host:
+   ```bash
+   pip install -r dashboard/requirements.txt
+   ```
+2. Ensure the Hadoop/HBase container is running with Thrift port `9090` exposed:
+   ```bash
+   docker compose up -d
+   ```
+3. Launch the dashboard:
+   ```bash
+   streamlit run dashboard/app.py
+   ```
+4. **Required Ports:**
+   - `9870`: HDFS NameNode Web UI & WebHDFS REST (`/webhdfs/v1`, `/jmx`)
+   - `16010`: HBase Master Web UI
+   - `9090`: HBase Thrift Server (used by `happybase`)
+   - `8501`: Streamlit Dashboard
+5. **Snapshot Mode (Demo-Day Safety):**
+   - Run `python scripts/save_dashboard_snapshots.py` while the cluster is live to save JSON snapshots into `dashboard/snapshots/`.
+   - Toggle **Saved snapshot** in the dashboard sidebar to present without a live cluster.
+6. **Troubleshooting:**
+   - *Connection refused on `9090`:* confirm `hbase-daemon.sh start thrift -p 9090` is running inside `agri-hadoop` (`docker exec agri-hadoop jps` should list `ThriftServer`).
+   - *WebHDFS unreachable on `9870`:* confirm Docker Desktop and `docker compose up -d` are active, or switch to **Saved snapshot**.

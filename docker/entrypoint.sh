@@ -15,7 +15,22 @@ if [ "$ROLE" = "pseudo" ]; then
   yarn --daemon start resourcemanager
   yarn --daemon start nodemanager
 
-  echo "HDFS + YARN daemons started."
+  # Ensure HBase has HDFS & site configs, then start ZK, HMaster, HRegionServer, and Thrift (9090)
+  cp /opt/hadoop/etc/hadoop/core-site.xml /opt/hbase/conf/core-site.xml
+  cp /opt/hadoop/etc/hadoop/hdfs-site.xml /opt/hbase/conf/hdfs-site.xml
+  if [ -f "/workspace/docker/hbase/hbase-site.xml" ]; then
+    cp /workspace/docker/hbase/hbase-site.xml /opt/hbase/conf/hbase-site.xml
+  fi
+
+  hbase-daemon.sh start zookeeper || true
+  sleep 3
+  hbase-daemon.sh start master || true
+  sleep 5
+  hbase-daemon.sh start regionserver || true
+  sleep 3
+  hbase-daemon.sh start thrift -p 9090 || true
+
+  echo "HDFS, YARN, HBase, and HBase Thrift (9090) daemons started."
 elif [ "$ROLE" = "namenode-only" ]; then
   if [ ! -d "/hadoop/dfs/name/current" ]; then
     hdfs namenode -format -force -nonInteractive
