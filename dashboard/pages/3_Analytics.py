@@ -85,10 +85,12 @@ vent_df = tables.get("hive_vent_off_50k", pd.DataFrame())
 gas_df = tables.get("hive_gas_events_50k", pd.DataFrame())
 mr_df = tables.get("mr_daily_avg_50k", pd.DataFrame())
 
-sensors = sorted(
-    set(daily_df["sensor_id"].dropna().astype(str).tolist())
-    | set(anom_df["sensor_id"].dropna().astype(str).tolist())
-) if (not daily_df.empty or not anom_df.empty) else []
+sensor_set = set()
+if "sensor_id" in daily_df.columns:
+    sensor_set |= set(daily_df["sensor_id"].dropna().astype(str).tolist())
+if "sensor_id" in anom_df.columns:
+    sensor_set |= set(anom_df["sensor_id"].dropna().astype(str).tolist())
+sensors = sorted(sensor_set)
 
 selected_sensor = st.selectbox("Filter by Sensor", options=["All sensors"] + sensors, index=0)
 
