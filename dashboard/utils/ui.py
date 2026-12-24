@@ -104,8 +104,15 @@ def apply_projector_theme() -> None:
 
 
 def _local_cluster_reachable() -> bool:
+    import os
+    from urllib.parse import urlsplit
+
+    nn_url = os.environ.get("NAMENODE_HTTP", "http://localhost:9870")
+    parsed = urlsplit(nn_url)
+    host = parsed.hostname or "localhost"
+    port = parsed.port or 9870
     try:
-        with socket.create_connection(("localhost", 9870), timeout=0.25):
+        with socket.create_connection((host, port), timeout=0.35):
             return True
     except OSError:
         return False
@@ -113,11 +120,11 @@ def _local_cluster_reachable() -> bool:
 
 def sidebar_data_mode() -> str:
     """Renders the Live cluster / Saved snapshot toggle and shows the snapshot banner when active."""
+    reachable = _local_cluster_reachable()
+    has_snap = (SNAPSHOT_DIR / "cluster_overview.json").exists()
+
     if "global_data_mode" not in st.session_state:
-        has_snap = (SNAPSHOT_DIR / "cluster_overview.json").exists()
-        st.session_state["global_data_mode"] = (
-            "Live cluster" if _local_cluster_reachable() or not has_snap else "Saved snapshot"
-        )
+        st.session_state["global_data_mode"] = "Live cluster" if (reachable or not has_snap) else "Saved snapshot"
 
     with st.sidebar:
         st.header("Data Source Mode")
@@ -126,7 +133,16 @@ def sidebar_data_mode() -> str:
             options=["Live cluster", "Saved snapshot"],
             key="global_data_mode",
         )
-        st.caption("Auto-selects **Saved snapshot** when a local cluster isn't reachable (e.g. Streamlit Cloud).")
+        if not reachable and mode == "Live cluster":
+            st.warning(
+                "Cluster `localhost:9870/9090` is not reachable from this host. "
+                "Live mode only works when running locally with Docker (or with `NAMENODE_HTTP` / `THRIFT_HOST` configured)."
+            )
+            if has_snap and st.button("Switch to Saved snapshot", use_container_width=True):
+                st.session_state["global_data_mode"] = "Saved snapshot"
+                st.rerun()
+        else:
+            st.caption("Auto-selects **Saved snapshot** when a local cluster isn't reachable (e.g. Streamlit Cloud).")
 
     if mode == "Saved snapshot":
         st.markdown(

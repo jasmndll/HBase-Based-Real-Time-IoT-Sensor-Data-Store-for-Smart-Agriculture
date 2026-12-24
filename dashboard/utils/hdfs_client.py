@@ -1,4 +1,5 @@
 import math
+import os
 import socket
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -7,8 +8,8 @@ from urllib.parse import urlsplit, urlunsplit
 import requests
 import streamlit as st
 
-NAMENODE_HTTP = "http://localhost:9870"
-HMASTER_HTTP = "http://localhost:16010"
+NAMENODE_HTTP = os.environ.get("NAMENODE_HTTP", "http://localhost:9870").rstrip("/")
+HMASTER_HTTP = os.environ.get("HMASTER_HTTP", "http://localhost:16010").rstrip("/")
 WEBHDFS_BASE = f"{NAMENODE_HTTP}/webhdfs/v1"
 TIMEOUT_SEC = 5
 

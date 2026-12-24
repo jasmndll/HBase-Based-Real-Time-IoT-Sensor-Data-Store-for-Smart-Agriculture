@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -7,8 +8,8 @@ import streamlit as st
 from utils.hdfs_client import ServiceUnavailableError
 
 MAX_LONG = 9223372036854775807
-THRIFT_HOST = "localhost"
-THRIFT_PORT = 9090
+THRIFT_HOST = os.environ.get("THRIFT_HOST", "localhost")
+THRIFT_PORT = int(os.environ.get("THRIFT_PORT", "9090"))
 THRIFT_TIMEOUT_MS = 8000
 
 
