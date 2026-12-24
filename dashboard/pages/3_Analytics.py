@@ -7,6 +7,8 @@ from typing import Any, Dict, List
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 from utils.hdfs_client import ServiceUnavailableError, list_hdfs_dir, read_hdfs_text
@@ -213,3 +215,68 @@ with col_b:
         if not f_gas.empty:
             st.markdown("**Gas > 250 ppm Events (`/iot/analytics/hive_gas_events_50k`)**")
             st.dataframe(f_gas, use_container_width=True, hide_index=True)
+
+dataset_profile = load_snapshot_json("dataset_profile.json")
+if dataset_profile:
+    st.divider()
+    st.subheader("Dataset Profile & 24-Hour Diurnal Cycle (`smart_poultry_iot_sensor_data.csv`)")
+    p1, p2, p3, p4 = st.columns(4)
+    p1.metric("Total Rows", f"{dataset_profile['total_rows']:,}")
+    p2.metric("Sensors", f"{len(dataset_profile['sensors'])}")
+    p3.metric("Anomalies", f"{dataset_profile['anomalies']:,}")
+    p4.metric("Sensor Dropouts", f"{dataset_profile['dropouts']:,}")
+
+    dc1, dc2 = st.columns(2)
+    with dc1:
+        hdf = pd.DataFrame(dataset_profile.get("hourly_cycle", []))
+        if not hdf.empty:
+            fig_h = make_subplots(specs=[[{"secondary_y": True}]])
+            fig_h.add_trace(
+                go.Scatter(
+                    x=hdf["hour"],
+                    y=hdf["Temperature_C"],
+                    name="Avg Temp (°C)",
+                    mode="lines+markers",
+                    line=dict(color="#FB923C", width=3),
+                ),
+                secondary_y=False,
+            )
+            fig_h.add_trace(
+                go.Scatter(
+                    x=hdf["hour"],
+                    y=hdf["Humidity_Percent"],
+                    name="Avg Humidity (%)",
+                    mode="lines+markers",
+                    line=dict(color="#38BDF8", width=3),
+                ),
+                secondary_y=True,
+            )
+            style_plotly(fig_h, height=360)
+            fig_h.update_layout(title="24-Hour Diurnal Cycle (Dropouts Excluded)")
+            fig_h.update_xaxes(title_text="Hour of Day (0–23)")
+            fig_h.update_yaxes(title_text="Temp (°C)", secondary_y=False)
+            fig_h.update_yaxes(title_text="Humidity (%)", secondary_y=True)
+            st.plotly_chart(fig_h, use_container_width=True)
+    with dc2:
+        sdf = pd.DataFrame(dataset_profile.get("per_sensor", []))
+        if not sdf.empty:
+            if selected_sensor != "All sensors":
+                sdf = sdf[sdf["sensor_id"].astype(str) == selected_sensor]
+            if not sdf.empty:
+                melted_s = sdf.melt(
+                    id_vars=["sensor_id"],
+                    value_vars=["anomalies", "dropouts", "vent_off"],
+                    var_name="Category",
+                    value_name="Rows",
+                )
+                fig_s = px.bar(
+                    melted_s,
+                    x="sensor_id",
+                    y="Rows",
+                    color="Category",
+                    barmode="group",
+                    color_discrete_sequence=[CHART_PALETTE[4], CHART_PALETTE[5], CHART_PALETTE[3]],
+                    title="Dataset Events by Sensor",
+                )
+                style_plotly(fig_s, height=360)
+                st.plotly_chart(fig_s, use_container_width=True)
