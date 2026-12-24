@@ -2,6 +2,7 @@ import math
 import socket
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit, urlunsplit
 
 import requests
 import streamlit as st
@@ -132,8 +133,13 @@ def read_hdfs_text(path: str, max_bytes: int = 16384) -> str:
             f"{WEBHDFS_BASE}{clean_path}",
             params={"op": "OPEN", "length": max_bytes},
             timeout=TIMEOUT_SEC,
-            allow_redirects=True,
+            allow_redirects=False,
         )
+        if resp.status_code in (301, 302, 303, 307, 308) and "Location" in resp.headers:
+            parts = urlsplit(resp.headers["Location"])
+            port = parts.port or 9864
+            redirect_url = urlunsplit((parts.scheme, f"localhost:{port}", parts.path, parts.query, parts.fragment))
+            resp = requests.get(redirect_url, timeout=TIMEOUT_SEC)
         resp.raise_for_status()
         return resp.text
     except requests.exceptions.RequestException as exc:
