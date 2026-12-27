@@ -114,9 +114,9 @@ docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/phase5_analytic
 ```bash
 docker exec agri-hadoop bash -c "tr -d '\r' < /workspace/scripts/phase6_benchmarks.sh | bash"
 ```
-Measured results are saved in [benchmark-results/benchmarks.csv](file:///c:/Users/avika/OneDrive/Desktop/Hadoop%20project%20End%20term/benchmark-results/benchmarks.csv).
+Measured results are saved in [benchmark-results/benchmarks.csv](benchmark-results/benchmarks.csv).
 
-See [DEMO.md](file:///c:/Users/avika/OneDrive/Desktop/Hadoop%20project%20End%20term/DEMO.md) for a 5-minute presentation walkthrough.
+See [DEMO.md](DEMO.md) for a 5-minute presentation walkthrough.
 
 ### 9. Run the Streamlit Dashboard
 1. Install dashboard dependencies on your host:

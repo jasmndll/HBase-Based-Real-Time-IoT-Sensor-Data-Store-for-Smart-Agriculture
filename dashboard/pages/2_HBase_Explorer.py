@@ -22,12 +22,12 @@ st.title("HBase Serving Store Explorer (`sensor_readings`)")
 st.caption("Low-latency queries via `happybase` -> HBase Thrift (9090). Note: `soil_moisture` is simulated.")
 
 DEFAULT_SENSORS = [
-    "ESP32-S3-ZoneA-0001",
-    "ESP32-S3-ZoneB-0002",
-    "ESP32-S3-ZoneC-0003",
     "ESP32-S3-ZoneA",
     "ESP32-S3-ZoneB",
     "ESP32-S3-ZoneC",
+    "ESP32-S3-ZoneA-0001",
+    "ESP32-S3-ZoneB-0002",
+    "ESP32-S3-ZoneC-0003",
 ]
 
 # 1. Table Metadata (Column Families & Regions)

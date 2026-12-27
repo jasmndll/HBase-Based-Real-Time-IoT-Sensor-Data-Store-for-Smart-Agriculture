@@ -53,7 +53,7 @@ flowchart LR
 *(Summary: Bulk load showed **no advantage at 50k and 1M**, and edged out direct mode by `4,908 ms` (~2.4%) at 5M rows.)*
 
 ### B. HDFS Parallelism, Hive Formats, Small Files & Fault Tolerance
-- **Multi-Block HDFS Parallelism (5M Streaming):** `585,321,502 B` TSV split into `9` HDFS blocks (64 MB block size) -> Hadoop Streaming launched `9` map tasks (`Map input=5,000,000`, `Map output=4,920,282`, `Reduce output=434,312`) in `51,564 ms` (vs. single-block `20,508 ms` at 50k and `23,147 ms` at 1M).
+- **Multi-Block HDFS Parallelism (5M Streaming):** `585,321,502 B` TSV split into `9` HDFS blocks (64 MB block size) -> Hadoop Streaming launched `9` map tasks (`Map input=5,000,000`, `Map output=4,920,282`, `Reduce output=434,312`) in `51,564 ms` (vs. `20,508 ms` at 50k [1 block] and `23,147 ms` at 1M [`117,064,136 B` Hive TSV, `117,068,480 B` HDFS read — **2 blocks** at 64 MB block size]).
 - **Hive Format Comparison (1M rows, daily-average query):**
   - `TEXTFILE` (`/iot/staging/synthetic_1m_hive`): `111.6 MB`, query time `149,906 ms`
   - `PARQUET` (`/user/hive/warehouse/iot_1m_parquet`): `38.1 MB` (2.93× smaller), query time `144,130 ms`
@@ -64,7 +64,7 @@ flowchart LR
   - 15s after restarting `sim-datanode3`: `Live datanodes (3)`, `Under replicated blocks: 0`, `Live_repl=3`, `Status: HEALTHY`
 
 ### C. Batch Analytics (Hive 4.0.1 & Python Hadoop Streaming)
-- **Hive 4.0.1 (`hive/analytics.hql`, 4 queries on 50k):** `213,632 ms` total. Verified exact totals: `2,500` anomalies (`822` dropouts), `10,611` ventilation-OFF readings (`ZoneA`: `294.17 hr`, `ZoneB`: `296.17 hr`, `ZoneC`: `293.92 hr`), and `gas_ppm > 250` events (`ZoneA`: `276`, `ZoneB`: `303`, `ZoneC`: `265`).
+- **Hive 4.0.1 (`hive/analytics.hql`, 4 queries on 50k):** `213,632 ms` total. Verified exact totals: `2,500` anomalies (`822` dropouts), `10,611` ventilation-OFF readings (`ZoneA`: `294.17 hr`, `ZoneB`: `296.17 hr`, `ZoneC`: `293.92 hr` — **estimated assuming a uniform 5-minute interval per reading**), and `gas_ppm > 250` events (`ZoneA`: `276`, `ZoneB`: `303`, `ZoneC`: `265`, total `844`). Note: `gas_ppm > 250` catches **`844` of the `1,678` non-dropout spike anomalies** (normal rows max out at `232.42 ppm`).
 - **Hadoop Streaming (Python) Daily Averages (excluding dropouts):**
   - `50k`: `20,508 ms` (`Map input = 50,000`, `Map output = 49,178`, `Reduce output = 522`, `HDFS read = 5,462,161 B`)
   - `1M`: `23,147 ms` (`Map input = 1,000,000`, `Map output = 983,916`, `Reduce output = 87,000`, `HDFS read = 117,068,480 B`)

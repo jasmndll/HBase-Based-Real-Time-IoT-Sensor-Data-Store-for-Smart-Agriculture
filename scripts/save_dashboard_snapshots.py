@@ -60,8 +60,9 @@ def save_live_snapshots() -> None:
         entries = list_hdfs_dir(hdfs_dir)
         chunks = []
         for entry in entries:
-            if entry.get("type") == "FILE" and entry.get("length", 0) > 0:
-                name = entry.get("pathSuffix", "")
+            size_val = entry.get("size_bytes", entry.get("length", 0))
+            if entry.get("type") == "FILE" and size_val > 0:
+                name = entry.get("name") or entry.get("pathSuffix", "")
                 if not name.startswith("_") and not name.startswith("."):
                     chunks.append(read_hdfs_text(f"{hdfs_dir}/{name}", max_bytes=2 * 1024 * 1024))
         if not chunks:

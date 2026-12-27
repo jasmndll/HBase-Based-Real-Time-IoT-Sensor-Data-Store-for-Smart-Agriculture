@@ -65,7 +65,7 @@ FROM iot_poultry_50k
 GROUP BY sensor_id
 ORDER BY sensor_id;
 
--- 3. Ventilation-OFF duration per sensor (5-minute interval cadence) -> /iot/analytics/hive_vent_off_50k
+-- 3. Ventilation-OFF duration per sensor (estimated: assumes uniform 5-minute interval per reading) -> /iot/analytics/hive_vent_off_50k
 INSERT OVERWRITE DIRECTORY '/iot/analytics/hive_vent_off_50k'
 ROW FORMAT DELIMITED FIELDS TERMINATED BY '\t'
 SELECT
@@ -78,7 +78,7 @@ WHERE ventilation_status = 'OFF'
 GROUP BY sensor_id
 ORDER BY sensor_id;
 
--- 4. Gas threshold events (gas_ppm > 250.0) -> /iot/analytics/hive_gas_events_50k
+-- 4. Gas threshold events (gas_ppm > 250.0; catches 844 of 1,678 non-dropout spike anomalies; normal max is 232.42 ppm) -> /iot/analytics/hive_gas_events_50k
 INSERT OVERWRITE DIRECTORY '/iot/analytics/hive_gas_events_50k'
 ROW FORMAT DELIMITED FIELDS TERMINATED BY '\t'
 SELECT

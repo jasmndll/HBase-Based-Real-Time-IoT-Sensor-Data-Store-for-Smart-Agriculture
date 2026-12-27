@@ -1,1 +1,47 @@
-[]
+[
+  {
+    "row_key": "ESP32-S3-ZoneA_9223370254630675807",
+    "sensor_id": "ESP32-S3-ZoneA",
+    "timestamp_ms": 1782224100000,
+    "timestamp_utc": "2026-06-23 14:15:00 UTC",
+    "temperature": 21.94,
+    "humidity": 54.88,
+    "gas_ppm": 181.25,
+    "soil_moisture (simulated)": 52.85,
+    "ventilation_status": "ON",
+    "anomaly_flag": 0,
+    "zone": "ZoneA",
+    "sensor_dropout": false,
+    "source": "replay"
+  },
+  {
+    "row_key": "ESP32-S3-ZoneB_9223370254630075807",
+    "sensor_id": "ESP32-S3-ZoneB",
+    "timestamp_ms": 1782224700000,
+    "timestamp_utc": "2026-06-23 14:25:00 UTC",
+    "temperature": 24.83,
+    "humidity": 70.96,
+    "gas_ppm": 146.87,
+    "soil_moisture (simulated)": 52.87,
+    "ventilation_status": "ON",
+    "anomaly_flag": 0,
+    "zone": "ZoneB",
+    "sensor_dropout": false,
+    "source": "replay"
+  },
+  {
+    "row_key": "ESP32-S3-ZoneC_9223370254629475807",
+    "sensor_id": "ESP32-S3-ZoneC",
+    "timestamp_ms": 1782225300000,
+    "timestamp_utc": "2026-06-23 14:35:00 UTC",
+    "temperature": 24.02,
+    "humidity": 61.27,
+    "gas_ppm": 156.96,
+    "soil_moisture (simulated)": 62.56,
+    "ventilation_status": "ON",
+    "anomaly_flag": 0,
+    "zone": "ZoneC",
+    "sensor_dropout": false,
+    "source": "replay"
+  }
+]

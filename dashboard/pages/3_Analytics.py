@@ -27,8 +27,9 @@ def _read_hdfs_tsv(hdfs_dir: str, columns: List[str]) -> pd.DataFrame:
     entries = list_hdfs_dir(hdfs_dir)
     chunks: List[str] = []
     for entry in entries:
-        if entry.get("type") == "FILE" and entry.get("length", 0) > 0:
-            name = entry.get("pathSuffix", "")
+        size_val = entry.get("size_bytes", entry.get("length", 0))
+        if entry.get("type") == "FILE" and size_val > 0:
+            name = entry.get("name") or entry.get("pathSuffix", "")
             if name.startswith("_") or name.startswith("."):
                 continue
             text = read_hdfs_text(f"{hdfs_dir.rstrip('/')}/{name}", max_bytes=2 * 1024 * 1024)
