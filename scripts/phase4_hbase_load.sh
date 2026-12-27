@@ -20,12 +20,12 @@ echo "50K_HFILE_GEN_MS=$((T3 - T2))"
 echo "50K_COMPLETEBULKLOAD_MS=$((T4 - T3))"
 echo "50K_BULK_TOTAL_MS=$((T4 - T2))"
 
-echo "=== 3. Truncate both tables before 1M comparison ==="
+echo "=== 3. Truncate both tables (preserving 16 pre-split regions) before 1M comparison ==="
 hbase shell << 'EOF'
 disable 'sensor_readings'
-truncate 'sensor_readings'
+truncate_preserve 'sensor_readings'
 disable 'sensor_readings_direct'
-truncate 'sensor_readings_direct'
+truncate_preserve 'sensor_readings_direct'
 exit
 EOF
 

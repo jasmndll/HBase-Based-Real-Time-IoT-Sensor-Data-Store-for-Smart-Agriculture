@@ -25,9 +25,114 @@
   },
   "regions": [
     {
-      "id": 1798105180147,
-      "name": "sensor_readings,,1798105180147.fa6071f25deafa941220d240ca6a4ff0.",
+      "id": 1798379209562,
+      "name": "sensor_readings,,1798379209562.2df61201036470a252218ff2068f6dfb.",
       "start_key": "",
+      "end_key": "ESP32-S3-ZoneA-0311",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneA-0311,1798379209562.8f793568adf73f6e9d6151157ad6f95b.",
+      "start_key": "ESP32-S3-ZoneA-0311",
+      "end_key": "ESP32-S3-ZoneB-0122",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneB-0122,1798379209562.7bbf66ef5a3845f06a90e8d6dd339dbc.",
+      "start_key": "ESP32-S3-ZoneB-0122",
+      "end_key": "ESP32-S3-ZoneB-0442",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneB-0442,1798379209562.f0f07450263e9529a7225b54d24da472.",
+      "start_key": "ESP32-S3-ZoneB-0442",
+      "end_key": "ESP32-S3-ZoneC-0253",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneC-0253,1798379209562.533fe01053a960eea2542a8af7c5f2eb.",
+      "start_key": "ESP32-S3-ZoneC-0253",
+      "end_key": "ESP32-S3-ZoneD-0064",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneD-0064,1798379209562.78fb5d83983cd1a3b6652ec2ad3086c1.",
+      "start_key": "ESP32-S3-ZoneD-0064",
+      "end_key": "ESP32-S3-ZoneD-0374",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneD-0374,1798379209562.4610a9c100eb01acca46dcefffb7c8d1.",
+      "start_key": "ESP32-S3-ZoneD-0374",
+      "end_key": "ESP32-S3-ZoneE-0185",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneE-0185,1798379209562.790b33cf85418fd14b26c806ed2ff57d.",
+      "start_key": "ESP32-S3-ZoneE-0185",
+      "end_key": "ESP32-S3-ZoneF-0006",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneF-0006,1798379209562.8079e7c2db1f9688364fddb66270aa25.",
+      "start_key": "ESP32-S3-ZoneF-0006",
+      "end_key": "ESP32-S3-ZoneF-0316",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneF-0316,1798379209562.b83461d1e6ecf9ebac6afe0c20a84e86.",
+      "start_key": "ESP32-S3-ZoneF-0316",
+      "end_key": "ESP32-S3-ZoneG-0127",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneG-0127,1798379209562.f6e4a72e0089b2085d17766b0c2af8c6.",
+      "start_key": "ESP32-S3-ZoneG-0127",
+      "end_key": "ESP32-S3-ZoneG-0447",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneG-0447,1798379209562.5cc474db7475ccde2020125133f03201.",
+      "start_key": "ESP32-S3-ZoneG-0447",
+      "end_key": "ESP32-S3-ZoneH-0258",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneH-0258,1798379209562.c80d2ff0aca056f4e7c0f93de2667403.",
+      "start_key": "ESP32-S3-ZoneH-0258",
+      "end_key": "ESP32-S3-ZoneI-0069",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneI-0069,1798379209562.cc6c99dba46d80741b0cf8d855fc7e27.",
+      "start_key": "ESP32-S3-ZoneI-0069",
+      "end_key": "ESP32-S3-ZoneI-0379",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneI-0379,1798379209562.2efd18f0a58cabb486322763354fc77b.",
+      "start_key": "ESP32-S3-ZoneI-0379",
+      "end_key": "ESP32-S3-ZoneJ-0190",
+      "server": "namenode:16020"
+    },
+    {
+      "id": 1798379209562,
+      "name": "sensor_readings,ESP32-S3-ZoneJ-0190,1798379209562.8aa3d6ddac5a18948d268ff06f2f1b77.",
+      "start_key": "ESP32-S3-ZoneJ-0190",
       "end_key": "",
       "server": "namenode:16020"
     }
