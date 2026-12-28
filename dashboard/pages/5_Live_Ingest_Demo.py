@@ -123,11 +123,16 @@ if reset_clicked:
 
 try:
     conn = _get_conn()
-    _ensure_demo_table(conn)
-    initial_count = _count_rows(conn)
-    conn.close()
-except ServiceUnavailableError as exc:
-    st.error(f"Could not connect to HBase Thrift: {exc}")
+    try:
+        _ensure_demo_table(conn)
+        initial_count = _count_rows(conn)
+    finally:
+        conn.close()
+except Exception as exc:
+    st.error(
+        f"Could not connect to HBase Thrift ({THRIFT_HOST}:{THRIFT_PORT}): {exc}. "
+        "Confirm HBase + Thrift are running inside `agri-hadoop`, or switch to **Saved snapshot**."
+    )
     st.stop()
 
 count_placeholder = st.empty()
